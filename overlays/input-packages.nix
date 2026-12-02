@@ -43,6 +43,14 @@ _: _final: prev: {
       # inherit (masterVimPlugins) some-plugin;
       #
 
+      # Skip the redundant busted suite on the vimPlugin wrapper:
+      # luajit2.1-rustaceanvim already runs it under nixpkgs' stable
+      # neovim-unwrapped, and lsp_spec.lua's 10s rust-analyzer timeout flakes
+      # under load while neovimRequireCheckHook still checks nightly neovim.
+      rustaceanvim = super.rustaceanvim.overrideAttrs {
+        dontBustedCheck = true;
+      };
+
       # inherit (masterVimPlugins) ts-comments-nvim;
       nvim-java = super.nvim-java.overrideAttrs {
         dependencies = [
