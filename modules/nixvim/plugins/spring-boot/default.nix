@@ -13,6 +13,7 @@ in
 {
   plugins.spring-boot = {
     enable = javaEnabled;
+    lazyLoad.settings.ft = [ "java" ];
 
     settings = {
       java_cmd = "${pkgs.jdk}/bin/java";

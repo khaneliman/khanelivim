@@ -44,7 +44,19 @@
       # See: https://github.com/akinsho/bufferline.nvim
       enable = config.khanelivim.ui.bufferline == "bufferline";
 
-      lazyLoad.settings.event = "DeferredUIEnter";
+      lazyLoad.settings = {
+        event = [
+          "BufAdd"
+          "TabNew"
+        ];
+        cmd = [
+          "BufferLineTogglePin"
+          "BufferLinePick"
+          "BufferLineSortByDirectory"
+          "BufferLineSortByExtension"
+          "BufferLineSortByRelativeDirectory"
+        ];
+      };
 
       settings = {
         options = {

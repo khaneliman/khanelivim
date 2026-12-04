@@ -5,6 +5,20 @@
     # See: https://github.com/dmtrKovalenko/fff.nvim
     enable = lib.mkDefault true;
 
+    lazyLoad.settings = {
+      cmd = [
+        "FFFFind"
+        "FFFScan"
+        "FFFRefreshGit"
+        "FFFClearCache"
+        "FFFHealth"
+        "FFFDebug"
+        "FFFOpenLog"
+        "FFFResume"
+      ];
+      lazy = true;
+    };
+
     settings = {
       # Debug mode disabled to prevent race condition crashes when quickly opening files
       # from dashboard. Debug mode spawns ~20 background threads (rayon workers, inotify

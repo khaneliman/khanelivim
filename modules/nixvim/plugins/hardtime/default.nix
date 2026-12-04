@@ -11,6 +11,11 @@ in
       # See: https://github.com/m4xshen/hardtime.nvim
       enable = lib.mkDefault true;
 
+      lazyLoad.settings = {
+        cmd = [ "Hardtime" ];
+        lazy = true;
+      };
+
       settings = {
         # NOTE: Default to off now.
         enabled = false;

@@ -3,12 +3,42 @@
   lib,
   ...
 }:
+let
+  stripDap =
+    pkg:
+    pkg.overrideAttrs (old: {
+      dependencies = builtins.filter (d: (d.pname or "") != "nvim-dap") (old.dependencies or [ ]);
+      doCheck = false;
+    });
+in
 {
   plugins = {
     dap-view = {
       # dap-view.nvim documentation
       # See: https://github.com/igorlfs/nvim-dap-view
       enable = config.khanelivim.debugging.ui == "dap-view";
+      packageDecorator = stripDap;
+
+      lazyLoad.settings = {
+        before.__raw = lib.mkIf config.plugins.lz-n.enable ''
+          function()
+            require("lz.n").trigger_load("nvim-dap")
+          end
+        '';
+        cmd = [
+          "DapViewOpen"
+          "DapViewClose"
+          "DapViewToggle"
+          "DapViewWatch"
+          "DapViewJump"
+          "DapViewShow"
+          "DapViewNavigate"
+          "DapViewVirtualTextToggle"
+          "DapViewVirtualTextEnable"
+          "DapViewVirtualTextDisable"
+        ];
+        lazy = true;
+      };
 
       settings = {
         auto_toggle = true;
@@ -72,7 +102,7 @@
       key = "<leader>du";
       action.__raw = ''
         function()
-          require('dap.ext.vscode').load_launchjs(nil, {})
+          ${lib.optionalString config.plugins.lz-n.enable ''require("lz.n").trigger_load("nvim-dap-view")''}
           require("dap-view").toggle()
         end
       '';

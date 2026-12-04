@@ -11,10 +11,11 @@ in
     enable = lib.elem "todo-comments" config.khanelivim.text.patterns;
 
     lazyLoad = {
-      # NOTE: Plugin highlighting feature not used until loaded.
-      # Will just not lazy load since I love the highlighting feature.
-      enable = false;
       settings = {
+        event = [
+          "BufReadPost"
+          "BufNewFile"
+        ];
         # TODO: see if we can split this up somehow
         before.__raw = lib.mkIf config.plugins.lz-n.enable (
           ''
@@ -34,7 +35,7 @@ in
           ''
         );
 
-        keys = lib.mkIf (isLazy && isSnacks) [
+        keys = lib.mkIf isSnacks [
           {
             __unkeyed-1 = "<leader>ft";
             __unkeyed-2 = ''<CMD>lua Snacks.picker.todo_comments({ keywords = { "TODO", "FIX", "FIXME" }})<CR>'';

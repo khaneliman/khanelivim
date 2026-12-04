@@ -234,9 +234,9 @@ in
             __raw = ''
               function()
                 local ft = vim.bo.filetype
-                if ft == "cs" or ft == "fsharp" or ft == "xml" then
-                  local ok, jobs = pcall(require, "easy-dotnet.ui-modules.jobs")
-                  if ok then
+                if ft == "cs" or ft == "fsharp" then
+                  local jobs = package.loaded["easy-dotnet.ui-modules.jobs"]
+                  if jobs then
                     return jobs.lualine()
                   end
                 end
@@ -281,8 +281,8 @@ in
 
             cond.__raw = ''
               function()
-                local aerial_avail, aerial = pcall(require, "aerial")
-                return aerial_avail and aerial.has_symbols()
+                local aerial = package.loaded["aerial"]
+                return aerial ~= nil and aerial.has_symbols()
               end
             '';
           })
@@ -359,8 +359,8 @@ in
                   return true
                 end
 
-                local ok, navic = pcall(require, "nvim-navic")
-                return not ok or not navic.is_available()
+                local navic = package.loaded["nvim-navic"]
+                return not navic or not navic.is_available()
               end
             '';
             newfile_status = true;

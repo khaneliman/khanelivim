@@ -51,11 +51,10 @@ _: _final: prev: {
         dontBustedCheck = true;
       };
 
-      # inherit (masterVimPlugins) ts-comments-nvim;
+      # nvim-java loads nvim-dap lazily via pcall(require, "dap") on demand.
       nvim-java = super.nvim-java.overrideAttrs {
         dependencies = [
           super.nui-nvim
-          super.nvim-dap
         ];
       };
     }

@@ -40,9 +40,35 @@ let
       subprocess._khanelivim_runtime_patch = true
       end
   '';
-  neotestSubprocessRuntimePatchFn = /* Lua */ ''
+  stripNeotestDeps =
+    pkg:
+    pkg.overrideAttrs (old: {
+      dependencies = builtins.filter (
+        d:
+        !builtins.elem (d.pname or "") [
+          "neotest"
+          "neovim-tasks"
+          "nvim-dap"
+        ]
+      ) (old.dependencies or [ ]);
+      doCheck = false;
+    });
+  mkNeotestPlugin = pkg: {
+    plugin = stripNeotestDeps pkg;
+    optional = config.plugins.neotest.lazyLoad.enable;
+  };
+  adapterPackNames = [
+    "neovim-tasks"
+    "neotest-catch2"
+    "neotest-bun"
+  ]
+  ++ lib.optional neotestNixEnabled "neotest-nix"
+  ++ map (pkg: pkg.pname) neotestAdapterPlugins;
+  neotestPackaddBeforeFn = /* Lua */ ''
     function()
-      ${neotestSubprocessRuntimePatch}
+      ${lib.concatMapStringsSep "\n      " (
+        name: "pcall(vim.cmd.packadd, ${builtins.toJSON name})"
+      ) adapterPackNames}
     end
   '';
   luaList = values: "{ ${lib.concatMapStringsSep ", " builtins.toJSON values} }";
@@ -245,17 +271,16 @@ let
       );
 in
 {
-  extraConfigLuaPre = lib.mkIf (
-    config.plugins.neotest.enable && !config.plugins.lz-n.enable
-  ) neotestSubprocessRuntimePatch;
-
   extraPlugins = lib.mkIf config.plugins.neotest.enable (
-    (lib.optional neotestNixEnabled neotestNixPackage)
-    ++ [
-      pkgs.vimPlugins.neotest-bun
-      self.packages.${system}.neotest-catch2
-    ]
-    ++ neotestAdapterPlugins
+    map mkNeotestPlugin (
+      (lib.optional neotestNixEnabled neotestNixPackage)
+      ++ [
+        pkgs.vimPlugins.neotest-bun
+        self.packages.${system}.neotest-catch2
+        self.packages.${system}.neovim-tasks
+      ]
+      ++ neotestAdapterPlugins
+    )
   );
 
   plugins = {
@@ -263,9 +288,10 @@ in
       # neotest documentation
       # See: https://github.com/nvim-neotest/neotest
       enable = lib.mkDefault true;
+      luaConfig.pre = neotestSubprocessRuntimePatch;
       lazyLoad = {
         settings = {
-          before.__raw = neotestSubprocessRuntimePatchFn;
+          before.__raw = neotestPackaddBeforeFn;
           keys = [
             {
               __unkeyed-1 = "<leader>tt";

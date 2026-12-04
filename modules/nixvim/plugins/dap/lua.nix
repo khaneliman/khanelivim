@@ -15,13 +15,17 @@
   extraConfigLuaPre = lib.mkIf config.plugins.dap.enable (
     lib.mkOrder 2 ''
       if init_debug then
+        pcall(vim.cmd.packadd, "one-small-step-for-vimkind")
         require"osv".launch({port=8086, blocking=true})
       end
     ''
   );
 
   extraPlugins = lib.mkIf config.plugins.dap.enable [
-    pkgs.vimPlugins.one-small-step-for-vimkind
+    {
+      plugin = pkgs.vimPlugins.one-small-step-for-vimkind;
+      optional = config.plugins.dap.lazyLoad.enable;
+    }
   ];
 
   plugins = {
@@ -72,7 +76,12 @@
     {
       mode = "n";
       key = "<leader>dL";
-      action = "<CMD>lua require'osv'.launch({port = 8086}) <CR>";
+      action.__raw = ''
+        function()
+          pcall(vim.cmd.packadd, "one-small-step-for-vimkind")
+          require("osv").launch({ port = 8086 })
+        end
+      '';
       options = {
         desc = "nlua Launch";
       };

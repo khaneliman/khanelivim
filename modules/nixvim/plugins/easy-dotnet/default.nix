@@ -82,10 +82,10 @@
             require("lz.n").trigger_load("nvim-dap")
           end
         '';
+        cmd = [ "Dotnet" ];
         ft = [
           "cs"
           "fsharp"
-          "xml"
         ];
       };
 

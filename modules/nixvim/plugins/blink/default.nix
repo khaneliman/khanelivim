@@ -15,10 +15,24 @@
     # See: https://cmp.saghen.dev/
     enable = config.khanelivim.completion.tool == "blink";
 
-    lazyLoad.settings.event = [
-      "InsertEnter"
-      "CmdlineEnter"
-    ];
+    lazyLoad.settings = {
+      event = [
+        "InsertEnter"
+        "CmdlineEnter"
+      ];
+      before.__raw = ''
+        function()
+          for _, plugin in ipairs({
+            "blink-cmp-conventional-commits",
+            "blink-cmp-npm.nvim",
+            "blink-cmp-yanky",
+            "blink-nerdfont.nvim",
+          }) do
+            pcall(vim.cmd.packadd, plugin)
+          end
+        end
+      '';
+    };
 
     settings = {
       cmdline = {

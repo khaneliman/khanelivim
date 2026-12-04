@@ -4,6 +4,14 @@
   pkgs,
   ...
 }:
+let
+  stripDap =
+    pkg:
+    pkg.overrideAttrs (old: {
+      dependencies = builtins.filter (d: (d.pname or "") != "nvim-dap") (old.dependencies or [ ]);
+      doCheck = false;
+    });
+in
 {
   imports = [
     ./bash.nix
@@ -31,6 +39,14 @@
       enable = lib.elem "dap" config.khanelivim.debugging.adapters;
 
       lazyLoad.settings = {
+        before.__raw = lib.mkIf config.plugins.lz-n.enable ''
+          function()
+            pcall(vim.cmd.packadd, "one-small-step-for-vimkind")
+            local lzn = require("lz.n")
+            ${lib.optionalString config.plugins.dap-go.enable ''lzn.trigger_load("nvim-dap-go")''}
+            ${lib.optionalString config.plugins.dap-python.enable ''lzn.trigger_load("nvim-dap-python")''}
+          end
+        '';
         # NOTE: Couldn't get lazy loading to work any other way...
         # Hate plugins that require this verbosity for lazy load
         keys = [
@@ -286,6 +302,12 @@
           );
         };
 
+      luaConfig.post = lib.mkIf config.plugins.lz-n.enable ''
+        local lzn = require("lz.n")
+        ${lib.optionalString config.plugins.dap-view.enable ''lzn.trigger_load("nvim-dap-view")''}
+        ${lib.optionalString config.plugins.dap-virtual-text.enable ''lzn.trigger_load("nvim-dap-virtual-text")''}
+      '';
+
       signs = {
         dapBreakpoint = {
           text = "";
@@ -311,9 +333,14 @@
     };
     dap-go = {
       inherit (config.plugins.dap) enable;
+      lazyLoad.settings.lazy = true;
       settings.delve.path = "${lib.getExe pkgs.delve}";
     };
-    dap-python.enable = config.plugins.dap.enable;
+    dap-python = {
+      inherit (config.plugins.dap) enable;
+      packageDecorator = stripDap;
+      lazyLoad.settings.lazy = true;
+    };
 
   };
 

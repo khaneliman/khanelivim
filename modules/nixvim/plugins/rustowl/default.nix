@@ -103,9 +103,27 @@ in
   config = lib.mkIf cfg.enable {
     extraPackages = [ cfg.serverPackage ];
 
-    extraConfigLua = luaConfig;
+    extraConfigLua = lib.mkIf (!config.plugins.lz-n.enable) luaConfig;
 
-    extraPlugins = [ cfg.package ];
+    extraPlugins = [
+      {
+        plugin = cfg.package;
+        optional = config.plugins.lz-n.enable;
+      }
+    ];
+
+    plugins.lz-n.plugins = lib.mkIf config.plugins.lz-n.enable [
+      {
+        __unkeyed-1 = lib.getName cfg.package;
+        ft = [ "rust" ];
+        cmd = [ "Rustowl" ];
+        after.__raw = ''
+          function()
+            ${luaConfig}
+          end
+        '';
+      }
+    ];
 
     keymaps = [
       {

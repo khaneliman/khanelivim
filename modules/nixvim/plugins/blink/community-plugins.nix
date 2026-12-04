@@ -1,6 +1,12 @@
 { config, ... }:
 let
   blinkEnabled = config.khanelivim.completion.tool == "blink";
+  stripBlink =
+    pkg:
+    pkg.overrideAttrs (old: {
+      dependencies = builtins.filter (d: (d.pname or "") != "blink.cmp") (old.dependencies or [ ]);
+      doCheck = false;
+    });
   mkBlinkPlugin =
     {
       enable ? true,
@@ -28,13 +34,16 @@ in
     blink-cmp-spell = mkBlinkPlugin { };
     blink-cmp-words = mkBlinkPlugin {
       enable = config.khanelivim.completion.wordProvider == "words";
+      packageDecorator = stripBlink;
     };
     blink-copilot = mkBlinkPlugin {
       enable =
         builtins.elem "copilot" config.khanelivim.ai.plugins
         && config.khanelivim.completion.tool == "blink";
     };
-    blink-emoji = mkBlinkPlugin { };
+    blink-emoji = mkBlinkPlugin {
+      packageDecorator = stripBlink;
+    };
     blink-ripgrep = mkBlinkPlugin { };
     # keep-sorted end
   };

@@ -3,12 +3,21 @@
   lib,
   ...
 }:
+let
+  stripDap =
+    pkg:
+    pkg.overrideAttrs (old: {
+      dependencies = builtins.filter (d: (d.pname or "") != "nvim-dap") (old.dependencies or [ ]);
+      doCheck = false;
+    });
+in
 {
   plugins = {
     dap-ui = {
       # nvim-dap-ui documentation
       # See: https://github.com/rcarriga/nvim-dap-ui
       enable = config.khanelivim.debugging.ui == "dap-ui";
+      packageDecorator = stripDap;
 
       lazyLoad.settings = {
         before.__raw = lib.mkIf config.plugins.lz-n.enable ''
@@ -22,7 +31,6 @@
             __unkeyed-1 = "<leader>du";
             __unkeyed-2.__raw = ''
               function()
-                require('dap.ext.vscode').load_launchjs(nil, {})
                 require("dapui").toggle()
               end
             '';
@@ -92,7 +100,6 @@
       key = "<leader>du";
       action.__raw = ''
         function()
-          require('dap.ext.vscode').load_launchjs(nil, {})
           require("dapui").toggle()
         end
       '';

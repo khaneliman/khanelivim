@@ -11,7 +11,9 @@ _: {
         type = "app";
         program = lib.getExe (
           pkgs.writers.writePython3Bin "check-grammar-sizes" { } /* Python */ ''
+            import os
             import re
+            import shlex
             import subprocess
             import sys
             from pathlib import Path
@@ -28,9 +30,10 @@ _: {
 
             def run_command(cmd):
                 """Run command and return output"""
+                args = shlex.split(cmd) if isinstance(cmd, str) else cmd
                 try:
                     result = subprocess.run(
-                        cmd, shell=True, capture_output=True, text=True, check=True
+                        args, capture_output=True, text=True, check=True
                     )
                     return result.stdout.strip()
                 except subprocess.CalledProcessError as e:
@@ -69,9 +72,17 @@ _: {
                     sys.exit(1)
 
                 grammar_paths = list(pack_dir.glob("*grammar*"))
-                print(f"Found {len(grammar_paths)} grammar packages")
-
+                combined_parsers = []
                 if not grammar_paths:
+                    parser_dir = pack_dir / "vimplugin-plugin-pack" / "parser"
+                    if parser_dir.exists():
+                        combined_parsers = sorted(parser_dir.glob("*.so"))
+
+                print(
+                    f"Found {len(grammar_paths) or len(combined_parsers)} grammar packages"
+                )
+
+                if not grammar_paths and not combined_parsers:
                     print("No grammar packages found")
                     sys.exit(1)
 
@@ -81,12 +92,40 @@ _: {
                     if grammar_path.is_symlink():
                         target = grammar_path.readlink()
                         try:
-                            size_output = run_command(f"nix path-info -S {target}")
+                            size_output = run_command(
+                                ["nix", "path-info", "-S", str(target)]
+                            )
                             size = int(size_output.split()[1])
                             name = grammar_path.name.replace(
                                 "vimplugin-treesitter-grammar-", ""
                             )
                             grammar_data.append((name, size))
+                        except (
+                            subprocess.CalledProcessError,
+                            ValueError,
+                            IndexError,
+                        ):
+                            continue
+
+                if not grammar_data and combined_parsers:
+                    seen_roots = set()
+                    for parser_path in combined_parsers:
+                        if not parser_path.is_symlink():
+                            continue
+                        target = os.readlink(parser_path)
+                        store_match = re.match(r"(/nix/store/[^/]+)", target)
+                        if not store_match:
+                            continue
+                        store_root = store_match.group(1)
+                        if store_root in seen_roots:
+                            continue
+                        seen_roots.add(store_root)
+                        try:
+                            size_output = run_command(
+                                ["nix", "path-info", "-S", store_root]
+                            )
+                            size = int(size_output.split()[1])
+                            grammar_data.append((parser_path.stem, size))
                         except (
                             subprocess.CalledProcessError,
                             ValueError,

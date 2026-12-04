@@ -181,46 +181,54 @@ in
 
       root_dir.__raw = ''
         function(bufnr, on_dir)
-          local root = _G.khanelivim_jdtls.find_root_for_buffer(bufnr)
+          if not _G.khanelivim_jdtls then
+            pcall(function() require("lz.n").trigger_load("nvim-java") end)
+          end
+          local root = _G.khanelivim_jdtls and _G.khanelivim_jdtls.find_root_for_buffer(bufnr) or nil
           if root then
             on_dir(root)
           end
         end
       '';
 
+      before_init.__raw = ''
+        function(params)
+          local function extension_bundles(root)
+            local package_json = vim.json.decode(
+              table.concat(vim.fn.readfile(root .. "/package.json"), "\n")
+            )
+
+            return vim.tbl_map(function(relative_path)
+              return root .. "/" .. relative_path:gsub("^%./", "")
+            end, package_json.contributes.javaExtensions)
+          end
+
+          local debug_root =
+            "${pkgs.vscode-extensions.vscjava.vscode-java-debug}/share/vscode/extensions/vscjava.vscode-java-debug"
+          local test_root =
+            "${pkgs.vscode-extensions.vscjava.vscode-java-test}/share/vscode/extensions/vscjava.vscode-java-test"
+          local bundles = vim
+            .iter({
+              extension_bundles(debug_root),
+              extension_bundles(test_root),
+            })
+            :flatten()
+            :totable()
+
+          pcall(function() require("lz.n").trigger_load("spring-boot.nvim") end)
+          if _G.khanelivim_spring_boot_jdtls_bundles then
+            vim.list_extend(bundles, _G.khanelivim_spring_boot_jdtls_bundles())
+          end
+
+          params.initializationOptions = vim.tbl_extend(
+            "force",
+            params.initializationOptions or {},
+            { bundles = bundles }
+          )
+        end
+      '';
+
       init_options = {
-        bundles.__raw = ''
-          (function()
-            local function extension_bundles(root)
-              local package_json = vim.json.decode(
-                table.concat(vim.fn.readfile(root .. "/package.json"), "\n")
-              )
-
-              return vim.tbl_map(function(relative_path)
-                return root .. "/" .. relative_path:gsub("^%./", "")
-              end, package_json.contributes.javaExtensions)
-            end
-
-            local debug_root =
-              "${pkgs.vscode-extensions.vscjava.vscode-java-debug}/share/vscode/extensions/vscjava.vscode-java-debug"
-            local test_root =
-              "${pkgs.vscode-extensions.vscjava.vscode-java-test}/share/vscode/extensions/vscjava.vscode-java-test"
-            local bundles = vim
-              .iter({
-                extension_bundles(debug_root),
-                extension_bundles(test_root),
-              })
-              :flatten()
-              :totable()
-
-            if _G.khanelivim_spring_boot_jdtls_bundles then
-              vim.list_extend(bundles, _G.khanelivim_spring_boot_jdtls_bundles())
-            end
-
-            return bundles
-          end)()
-        '';
-
         extendedClientCapabilities = {
           actionableRuntimeNotificationSupport = true;
           advancedExtractRefactoringSupport = true;

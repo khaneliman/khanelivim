@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 {
@@ -21,14 +20,14 @@
         ) "table.insert(common_sources, 'dictionary')"}
         ${lib.optionalString config.plugins.blink-emoji.enable "table.insert(common_sources, 'emoji')"}
         ${lib.optionalString config.plugins.minuet.enable "table.insert(common_sources, 'minuet')"}
-        ${lib.optionalString (lib.elem pkgs.vimPlugins.blink-nerdfont-nvim config.extraPlugins) "table.insert(common_sources, 'nerdfont')"}
+        ${lib.optionalString config.plugins.blink-cmp.enable "table.insert(common_sources, 'nerdfont')"}
         ${lib.optionalString config.plugins.blink-cmp-spell.enable "if vim.tbl_contains({ 'markdown', 'text', 'gitcommit', 'scratch' }, vim.bo.filetype) then table.insert(common_sources, 'spell') end"}
         ${lib.optionalString config.plugins.blink-cmp-words.enable "table.insert(common_sources, 'thesaurus')"}
         -- clipboard freezes
-        --${lib.optionalString (lib.elem pkgs.vimPlugins.blink-cmp-yanky config.extraPlugins) "table.insert(common_sources, 'yank')"}
+        --${lib.optionalString config.plugins.blink-cmp.enable "table.insert(common_sources, 'yank')"}
         ${lib.optionalString config.plugins.blink-ripgrep.enable "table.insert(common_sources, 'ripgrep')"}
         ${lib.optionalString config.plugins.lazydev.enable "if vim.bo.filetype == 'lua' then table.insert(common_sources, 'lazydev') end"}
-        ${lib.optionalString (lib.elem pkgs.vimPlugins.blink-cmp-npm-nvim config.extraPlugins) "if vim.fn.expand('%:t') == 'package.json' then table.insert(common_sources, 'npm') end"}
+        ${lib.optionalString config.plugins.blink-cmp.enable "if vim.fn.expand('%:t') == 'package.json' then table.insert(common_sources, 'npm') end"}
 
         -- Special context handling
         local success, node = pcall(vim.treesitter.get_node)
@@ -57,7 +56,7 @@
           ) "table.insert(git_sources, 'dictionary')"}
           ${lib.optionalString config.plugins.blink-cmp-words.enable "table.insert(git_sources, 'thesaurus')"}
           ${lib.optionalString config.plugins.blink-cmp-git.enable "table.insert(git_sources, 'git')"}
-          ${lib.optionalString (lib.elem pkgs.vimPlugins.blink-cmp-conventional-commits config.extraPlugins) "table.insert(git_sources, 'conventional_commits')"}
+          ${lib.optionalString config.plugins.blink-cmp.enable "table.insert(git_sources, 'conventional_commits')"}
           return git_sources
         ${lib.optionalString config.plugins.avante.enable /* Lua */ ''
           elseif vim.bo.filetype == 'AvanteInput' then
@@ -176,18 +175,16 @@
         '';
       };
 
-      conventional_commits =
-        lib.mkIf (lib.elem pkgs.vimPlugins.blink-cmp-conventional-commits config.extraPlugins)
-          {
-            name = "Conventional Commits";
-            module = "blink-cmp-conventional-commits";
-            score_offset = 68;
-            enabled.__raw = ''
-              function()
-                return vim.bo.filetype == 'gitcommit'
-              end
-            '';
-          };
+      conventional_commits = lib.mkIf config.plugins.blink-cmp.enable {
+        name = "Conventional Commits";
+        module = "blink-cmp-conventional-commits";
+        score_offset = 68;
+        enabled.__raw = ''
+          function()
+            return vim.bo.filetype == 'gitcommit'
+          end
+        '';
+      };
 
       copilot = lib.mkIf config.plugins.blink-copilot.enable {
         name = "copilot";
@@ -275,7 +272,7 @@
         score_offset = 50;
       };
 
-      nerdfont = lib.mkIf (lib.elem pkgs.vimPlugins.blink-nerdfont-nvim config.extraPlugins) {
+      nerdfont = lib.mkIf config.plugins.blink-cmp.enable {
         module = "blink-nerdfont";
         name = "Nerd Fonts";
         score_offset = 68;
@@ -284,7 +281,7 @@
         };
       };
 
-      npm = lib.mkIf (lib.elem pkgs.vimPlugins.blink-cmp-npm-nvim config.extraPlugins) {
+      npm = lib.mkIf config.plugins.blink-cmp.enable {
         name = "npm";
         module = "blink-cmp-npm";
         async = true;
@@ -344,7 +341,7 @@
         };
       };
 
-      yank = lib.mkIf (lib.elem pkgs.vimPlugins.blink-cmp-yanky config.extraPlugins) {
+      yank = lib.mkIf config.plugins.blink-cmp.enable {
         name = "yank";
         module = "blink-yanky";
         score_offset = 69;

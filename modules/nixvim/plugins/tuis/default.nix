@@ -4,7 +4,10 @@
   ...
 }:
 {
-  plugins.tuis.enable = lib.mkDefault true;
+  plugins.tuis = {
+    enable = lib.mkDefault true;
+    lazyLoad.settings.lazy = true;
+  };
 
   keymaps = lib.mkIf config.plugins.tuis.enable [
     {
