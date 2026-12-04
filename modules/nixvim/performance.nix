@@ -26,14 +26,12 @@ in
     combinePlugins = {
       enable = true;
 
-      standalonePlugins = with pkgs.vimPlugins; [
+      standalonePlugins = [
         "firenvim"
-        "mason.nvim"
         "neotest"
         "nvim-treesitter"
         "snacks.nvim"
-        mini-nvim
-        overseer-nvim
+        pkgs.vimPlugins.overseer-nvim
         "friendly-snippets" # needed for blink to access friendly-snippets
       ];
     };

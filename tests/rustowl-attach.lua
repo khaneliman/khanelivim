@@ -61,7 +61,12 @@ local function run()
 	maps["Enable RustOwl"].callback()
 	assert(require("rustowl").is_enabled())
 	require("rustowl").disable(rust)
-	vim.lsp.stop_client({ foreign, rust_id }, true)
+	for _, id in ipairs({ foreign, rust_id }) do
+		local client = vim.lsp.get_client_by_id(id)
+		if client then
+			client:stop(true)
+		end
+	end
 	vim.wait(100)
 	vim.cmd.cd(vim.fn.fnameescape(original_cwd))
 	vim.fn.delete(root, "rf")

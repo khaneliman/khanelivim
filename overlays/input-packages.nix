@@ -1,17 +1,4 @@
 _: _final: prev: {
-  # Dormant until a package needs updates ahead of nixpkgs-unstable. Take
-  # `{ flake }:` again and bind these in a `let` to pull from nixpkgs-master:
-  # nixpkgs-master-packages = import flake.inputs.nixpkgs-master {
-  #   inherit (prev.stdenv) system;
-  #   config = {
-  #     allowUnfree = true;
-  #     allowAliases = false;
-  #   };
-  # };
-  # my-packages = flake.packages.${prev.stdenv.system};
-  # masterLuaPackages = nixpkgs-master-packages.luaPackages;
-  # masterVimPlugins = nixpkgs-master-packages.vimPlugins;
-
   vscode-extensions = prev.vscode-extensions // {
     vscjava = prev.vscode-extensions.vscjava // {
       vscode-java-test = prev.vscode-extensions.vscjava.vscode-java-test.overrideAttrs {
@@ -28,20 +15,10 @@ _: _final: prev: {
 
   # Dormant until a Lua package needs a targeted override.
   # luaPackages = prev.luaPackages // {
-  #   #
-  #   # Specific package overlays need to go in here to not get ignored
-  #   # Pull faster updates from nixpkgs-master with:
-  #   # inherit (masterLuaPackages) some-package;
-  #   #
   # };
 
   vimPlugins = prev.vimPlugins.extend (
     _self: super: {
-      #
-      # Specific package overlays need to go in here to not get ignored
-      # Pull faster updates from nixpkgs-master with:
-      # inherit (masterVimPlugins) some-plugin;
-      #
 
       # Skip the redundant busted suite on the vimPlugin wrapper:
       # luajit2.1-rustaceanvim already runs it under nixpkgs' stable

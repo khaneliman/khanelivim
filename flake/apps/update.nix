@@ -7,7 +7,6 @@ _: {
           description = "Core Nix ecosystem";
           inputs = [
             "nixpkgs"
-            "nixpkgs-master"
             "flake-parts"
           ];
         };
@@ -19,6 +18,7 @@ _: {
             "neovim-nightly-overlay"
             "nixvim"
             "pkgs-by-name-for-flake-parts"
+            "rust-overlay"
             "rustowl-flake"
           ];
         };
@@ -39,10 +39,10 @@ _: {
               text = ''
                 set -euo pipefail
 
-                echo "🔄 Updating ${description} inputs..."
+                echo "Updating ${description} inputs..."
                 nix flake update ${lib.concatStringsSep " " inputs}
 
-                echo "✅ ${description} inputs updated successfully!"
+                echo "${description} inputs updated successfully."
               '';
             }
           );
@@ -67,13 +67,13 @@ _: {
               text = ''
                 set -euo pipefail
 
-                echo "🔄 Updating main flake lock..."
+                echo "Updating main flake lock..."
                 nix flake update
 
-                echo "🔄 Updating dev flake lock..."
+                echo "Updating dev flake lock..."
                 nix flake update --flake ./flake/dev
 
-                echo "✅ All flake locks updated successfully!"
+                echo "All flake locks updated successfully."
               '';
             }
           );

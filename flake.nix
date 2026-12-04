@@ -4,7 +4,6 @@
   inputs = {
     # Core Nix ecosystem
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-    nixpkgs-master.url = "github:nixos/nixpkgs";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
@@ -42,6 +41,7 @@
       url = "github:nix-community/rustowl-flake";
       inputs = {
         flake-parts.follows = "flake-parts";
+        git-hooks.follows = "";
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
       };
