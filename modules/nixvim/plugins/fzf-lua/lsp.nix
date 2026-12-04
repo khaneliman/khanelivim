@@ -5,7 +5,7 @@
       (
         config.khanelivim.lsp.navigation == "picker"
         && config.khanelivim.picker.tool == "fzf"
-        && config.plugins.lsp.enable
+        && config.plugins.lspconfig.enable
       )
       [
         {

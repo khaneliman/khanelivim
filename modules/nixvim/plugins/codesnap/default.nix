@@ -24,6 +24,7 @@
       };
 
       settings = {
+        show_line_number = false;
         snapshot_config = {
           code_config = {
             font_family = "MonaspiceNe Nerd Font";
@@ -32,11 +33,8 @@
               separator = "/";
             };
           };
-          show_line_number = false;
-          snapshot_config = {
-            window = {
-              mac_window_bar = true;
-            };
+          window = {
+            mac_window_bar = true;
           };
           watermark.content = "";
         };

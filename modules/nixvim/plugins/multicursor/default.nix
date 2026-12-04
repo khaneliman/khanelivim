@@ -40,33 +40,29 @@
       '';
     in
     lib.mkMerge [
-      { plugins.multicursor.enable = lib.mkDefault true; }
-      (lib.mkIf config.plugins.multicursor.enable {
-        plugins.lz-n.plugins = [
-          {
-            __unkeyed-1 = "multicursor.nvim";
-            keys = [
-              {
-                __unkeyed-1 = "<leader>m";
-                mode = [
-                  "n"
-                  "x"
-                ];
-              }
-              {
-                __unkeyed-1 = "<c-leftmouse>";
-                desc = "Add cursor with mouse";
-                mode = "n";
-              }
-            ];
-            after.__raw = ''
-              function()
-                ${luaConfig}
-              end
-            '';
-          }
-        ];
+      {
+        plugins.multicursor = {
+          enable = lib.mkDefault true;
 
+          lazyLoad.settings.keys = [
+            {
+              __unkeyed-1 = "<leader>m";
+              mode = [
+                "n"
+                "x"
+              ];
+            }
+            {
+              __unkeyed-1 = "<c-leftmouse>";
+              desc = "Add cursor with mouse";
+              mode = "n";
+            }
+          ];
+
+          luaConfig.post = luaConfig;
+        };
+      }
+      (lib.mkIf config.plugins.multicursor.enable {
         keymaps = [
           # Add or skip cursor above/below the main cursor
           {

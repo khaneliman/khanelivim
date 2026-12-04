@@ -110,7 +110,7 @@
           ];
           bicep = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ "bicep" ];
           c = [ "clang_format" ];
-          cmake = [ "cmake-format" ];
+          cmake = [ "cmake_format" ];
           cpp = [ "clang_format" ];
           cs = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ "csharpier" ];
           css = [ "stylelint" ];
@@ -182,17 +182,6 @@
         };
 
         formatters = {
-          biome = {
-            env = {
-              BIOME_CONFIG_PATH = pkgs.writeTextFile {
-                name = "biome.json";
-                text = lib.generators.toJSON { } {
-                  "$schema" = "${pkgs.biome}/node_modules/@biomejs/biome/configuration_schema.json";
-                  formatter.useEditorconfig = true;
-                };
-              };
-            };
-          };
           csharpier = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
             command = lib.getExe pkgs.csharpier;
           };
@@ -203,16 +192,14 @@
 
   keymaps = lib.optionals config.plugins.conform-nvim.enable [
     {
-      action.__raw = ''
-        function(args)
-         vim.cmd({cmd = 'Conform', args = args});
-        end
-      '';
-      mode = "v";
+      action = ":Conform<CR>";
+      mode = [
+        "v"
+        "x"
+      ];
       key = "<leader>lf";
       options = {
         silent = true;
-        buffer = false;
         desc = "Format selection";
       };
     }
@@ -222,6 +209,7 @@
           vim.cmd('Conform');
         end
       '';
+      mode = "n";
       key = "<leader>lf";
       options = {
         silent = true;

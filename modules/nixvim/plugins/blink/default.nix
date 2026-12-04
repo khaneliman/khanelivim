@@ -135,22 +135,30 @@
               };
               kind_icon = {
                 ellipsis = false;
-                text.__raw = ''
-                  function(ctx)
-                    local kind_icon, _, _ = require('mini.icons').get('lsp', ctx.kind)
-                    -- Check for both nil and the default fallback icon
-                    if not kind_icon or kind_icon == '󰞋' then
-                      -- Use our configured kind_icons
-                      return require('blink.cmp.config').appearance.kind_icons[ctx.kind] or ""
-                    end
-                    return kind_icon
-                  end,
-                  -- Optionally, you may also use the highlights from mini.icons
-                  highlight = function(ctx)
-                    local _, hl, _ = require('mini.icons').get('lsp', ctx.kind)
-                    return hl
-                  end
-                '';
+                text.__raw =
+                  if config.plugins.mini-icons.enable then
+                    ''
+                      function(ctx)
+                        local kind_icon, _, _ = require('mini.icons').get('lsp', ctx.kind)
+                        -- Check for both nil and the default fallback icon
+                        if not kind_icon or kind_icon == '󰞋' then
+                          -- Use our configured kind_icons
+                          return require('blink.cmp.config').appearance.kind_icons[ctx.kind] or ""
+                        end
+                        return kind_icon
+                      end,
+                      -- Optionally, you may also use the highlights from mini.icons
+                      highlight = function(ctx)
+                        local _, hl, _ = require('mini.icons').get('lsp', ctx.kind)
+                        return hl
+                      end
+                    ''
+                  else
+                    ''
+                      function(ctx)
+                        return require('blink.cmp.config').appearance.kind_icons[ctx.kind] or ""
+                      end
+                    '';
               };
             };
           };
@@ -212,7 +220,7 @@
               '';
             }
           ]
-          ++ lib.optionals config.plugins.copilot-lua.enable [
+          ++ lib.optionals config.plugins.copilot-lsp.enable [
             {
               __raw = ''
                 function(cmp)
@@ -223,16 +231,14 @@
                       and require("copilot-lsp.nes").walk_cursor_end_edit()
                     )
                   end
-                  if cmp.snippet_active() then
-                    return cmp.accept()
-                  else
-                    return cmp.select_and_accept()
-                  end
                 end
               '';
             }
           ]
-          ++ [ "fallback" ];
+          ++ [
+            "select_and_accept"
+            "fallback"
+          ];
 
         # NOTE: If you prefer Tab/S-Tab selection
         # But, find myself accidentally interrupting tabbing for movement
@@ -269,7 +275,7 @@
     };
   };
 
-  keymaps = [
+  keymaps = lib.mkIf config.plugins.blink-cmp.enable [
     {
       mode = "n";
       key = "<leader>uca";
@@ -278,10 +284,10 @@
           -- vim.b.completion is nil by default (enabled), false = disabled
           if vim.b.completion == false then
             vim.b.completion = true
-            vim.notify("Completion On", "info")
+            vim.notify("Completion On", vim.log.levels.INFO)
           else
             vim.b.completion = false
-            vim.notify("Completion Off", "info")
+            vim.notify("Completion Off", vim.log.levels.INFO)
           end
         end
       '';
@@ -293,7 +299,7 @@
       action.__raw = ''
         function()
           vim.g.blink_show_item_idx = not vim.g.blink_show_item_idx
-          vim.notify(string.format("Completion Item Index %s", bool2str(vim.g.blink_show_item_idx), "info"))
+          vim.notify(string.format("Completion Item Index %s", bool2str(vim.g.blink_show_item_idx)), vim.log.levels.INFO)
         end
       '';
       options.desc = "Completion Item Index toggle";
@@ -304,7 +310,7 @@
       action.__raw = ''
         function()
           vim.g.blink_path_from_cwd = not vim.g.blink_path_from_cwd
-          vim.notify(string.format("Path Completion from CWD %s", bool2str(vim.g.blink_path_from_cwd), "info"))
+          vim.notify(string.format("Path Completion from CWD %s", bool2str(vim.g.blink_path_from_cwd)), vim.log.levels.INFO)
         end
       '';
       options.desc = "Path Completion from CWD toggle";
@@ -315,7 +321,7 @@
       action.__raw = ''
         function()
           vim.g.blink_buffer_all_buffers = not vim.g.blink_buffer_all_buffers
-          vim.notify(string.format("Buffer Completion from All Buffers %s", bool2str(vim.g.blink_buffer_all_buffers), "info"))
+          vim.notify(string.format("Buffer Completion from All Buffers %s", bool2str(vim.g.blink_buffer_all_buffers)), vim.log.levels.INFO)
         end
       '';
       options.desc = "Buffer Completion from All Buffers toggle";

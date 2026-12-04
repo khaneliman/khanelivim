@@ -27,6 +27,7 @@
         -- clipboard freezes
         --${lib.optionalString (lib.elem pkgs.vimPlugins.blink-cmp-yanky config.extraPlugins) "table.insert(common_sources, 'yank')"}
         ${lib.optionalString config.plugins.blink-ripgrep.enable "table.insert(common_sources, 'ripgrep')"}
+        ${lib.optionalString config.plugins.lazydev.enable "if vim.bo.filetype == 'lua' then table.insert(common_sources, 'lazydev') end"}
         ${lib.optionalString (lib.elem pkgs.vimPlugins.blink-cmp-npm-nvim config.extraPlugins) "if vim.fn.expand('%:t') == 'package.json' then table.insert(common_sources, 'npm') end"}
 
         -- Special context handling

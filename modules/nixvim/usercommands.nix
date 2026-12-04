@@ -59,7 +59,7 @@
       command.__raw = ''
         function()
           vim.bo.expandtab = false
-          vim.notify("Tabs enabled (noexpandtab)", "info")
+          vim.notify("Tabs enabled (noexpandtab)", vim.log.levels.INFO)
         end
       '';
       desc = "Enable tabs instead of spaces";
@@ -69,7 +69,7 @@
       command.__raw = ''
         function()
           vim.bo.expandtab = true
-          vim.notify("Spaces enabled (expandtab)", "info")
+          vim.notify("Spaces enabled (expandtab)", vim.log.levels.INFO)
         end
       '';
       desc = "Enable spaces instead of tabs";
@@ -80,14 +80,14 @@
         function()
           vim.bo.expandtab = not vim.bo.expandtab
           local mode = vim.bo.expandtab and "spaces" or "tabs"
-          vim.notify("Switched to " .. mode, "info")
+          vim.notify("Switched to " .. mode, vim.log.levels.INFO)
         end
       '';
       desc = "Toggle between tabs and spaces";
     };
 
     RemoveTrailingNewline = {
-      command = ''execute '%s/\\n\\+$/\\/e' '';
+      command = ''keepjumps keeppatterns silent! %s/\($\n\s*\)\+\%$//e'';
     };
 
     # Takes an argument that determines what method to use for buf_request

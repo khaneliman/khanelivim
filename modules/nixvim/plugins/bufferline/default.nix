@@ -89,7 +89,7 @@
                 # icon = "";
                 matcher.__raw = ''
                   function(buf)
-                    return buf.name:match('%test') or buf.name:match('%.spec')
+                    return buf.name:match('%.test') or buf.name:match('%.spec')
                   end
                 '';
               }

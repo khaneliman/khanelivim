@@ -167,7 +167,7 @@ in
         ];
 
         lualine_x = [
-          { __raw = "Snacks.profiler.status()"; }
+          (lib.mkIf config.plugins.snacks.enable { __raw = "Snacks.profiler.status()"; })
           {
             __unkeyed-1 = "diagnostics";
             diagnostics_color = {
@@ -245,7 +245,7 @@ in
             '';
           })
           # Show active language server
-          (lib.optionalString config.plugins.copilot-lua.enable "copilot")
+          (lib.mkIf config.plugins.copilot-lua.enable "copilot")
           {
             __unkeyed-1.__raw = ''
               function()

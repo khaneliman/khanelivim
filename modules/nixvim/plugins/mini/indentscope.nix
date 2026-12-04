@@ -35,7 +35,7 @@
       action.__raw = ''
         function()
           vim.g.miniindentscope_disable = not vim.g.miniindentscope_disable
-          vim.notify(string.format("Mini Indentscope %s", bool2str(not vim.g.miniindentscope_disable)), "info")
+          vim.notify(string.format("Mini Indentscope %s", bool2str(not vim.g.miniindentscope_disable)), vim.log.levels.INFO)
         end
       '';
       options.desc = "Mini Indentscope toggle";

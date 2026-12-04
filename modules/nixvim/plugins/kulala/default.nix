@@ -261,17 +261,6 @@
         desc = "Open HTTP scratchpad";
       };
     }
-
-    # Quick access for .http files
-    {
-      mode = "n";
-      key = "<CR>";
-      action = "<cmd>lua require('kulala').run()<cr>";
-      options = {
-        desc = "Run HTTP request under cursor";
-        buffer = true;
-      };
-    }
   ];
 
   autoGroups = {

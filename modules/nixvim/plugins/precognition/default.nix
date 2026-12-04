@@ -18,11 +18,11 @@
       key = "<leader>vp";
       action.__raw = ''
         function()
-          local toggled = vim.cmd("Precognition toggle")
+          local toggled = require("precognition").toggle()
           if toggled then
-              vim.notify("Precognition on")
+              vim.notify("Precognition on", vim.log.levels.INFO)
           else
-              vim.notify("Precognition off")
+              vim.notify("Precognition off", vim.log.levels.INFO)
           end
         end
       '';

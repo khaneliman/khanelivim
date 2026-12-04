@@ -3,16 +3,16 @@
   plugins.mini-git.enable = lib.mkDefault true;
 
   # Disable mini.git globally at startup to prevent errors with plugin buffers.
-  globals.minigit_disable = true;
+  globals.minigit_disable = lib.mkIf config.plugins.mini-git.enable true;
 
   # Enable mini.git only for file-based buffers.
-  autoCmd = [
+  autoCmd = lib.mkIf config.plugins.mini-git.enable [
     {
       event = "BufAdd";
       pattern = "*";
       callback.__raw = ''
-        function()
-          local buf = vim.api.nvim_get_current_buf()
+        function(args)
+          local buf = args.buf
           if vim.bo[buf].buftype == "" then
             vim.b[buf].minigit_disable = false
           end

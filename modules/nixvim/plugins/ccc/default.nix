@@ -17,7 +17,6 @@
           auto_enable = true;
           max_byte = 2 * 1024 * 1024;
           lsp = true;
-          filetypes = [ "colorPickerFts" ];
         };
         pickers = [
           /* Lua */ ''require("ccc").picker.hex''

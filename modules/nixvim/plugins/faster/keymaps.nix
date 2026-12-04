@@ -18,7 +18,7 @@ let
           vim.cmd('FasterDisable${feature}')
           vim.g[enabled_var] = false
         end
-        vim.notify(string.format("Faster ${desc} %s", bool2str(vim.g[enabled_var])), "info")
+        vim.notify(string.format("Faster ${desc} %s", bool2str(vim.g[enabled_var])), vim.log.levels.INFO)
       end
     '';
     options = {
@@ -55,7 +55,7 @@ in
       (mkFasterToggle "Gitsigns" "<leader>uxg" "Gitsigns")
     ]
     ++ lib.optionals (config.plugins.faster.enable && config.plugins.mini-indentscope.enable) [
-      (mkFasterToggle "MiniIndentscope" "<leader>uxd" "Mini Indentscope")
+      (mkFasterToggle "MiniIndentscope" "<leader>uxI" "Mini Indentscope")
     ]
     ++ lib.optionals (config.plugins.faster.enable && config.plugins.blink-indent.enable) [
       (mkFasterToggle "BlinkIndent" "<leader>uxd" "Blink Indent")

@@ -1,13 +1,5 @@
-{ config, lib, ... }:
+{ config, ... }:
 {
-  autoCmd = [
-    (lib.mkIf config.lsp.servers.helm_ls.enable {
-      event = "FileType";
-      pattern = "helm";
-      command = "lsp restart";
-    })
-  ];
-
   lsp = {
     # helm-ls documentation
     # See: https://github.com/mrjosh/helm-ls
@@ -18,7 +10,7 @@
 
   plugins = {
     helm = {
-      inherit (config.plugins.lsp) enable;
+      enable = config.lsp.servers.helm_ls.enable;
     };
   };
 }

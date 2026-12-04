@@ -32,7 +32,7 @@ in
           else
             vim.cmd("Hardtime enable")
           end
-          vim.notify(string.format("Hardtime %s", bool2str(not vim.g.disable_hardtime), "info"))
+          vim.notify(string.format("Hardtime %s", bool2str(not vim.g.disable_hardtime)), vim.log.levels.INFO)
         end
       '';
       options = {

@@ -260,7 +260,7 @@ let
         timeTracking.enable = lib.mkDefault true;
       };
 
-      jj.integrations = [
+      jj.integrations = lib.mkDefault [
         "jj"
         "jjsigns"
       ];

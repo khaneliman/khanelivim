@@ -27,13 +27,16 @@
       event = "UIEnter";
       callback = {
         __raw = ''
-          function(event)
+          function()
+              if not (vim.v.event and vim.v.event.chan) then
+                  return
+              end
               local client = vim.api.nvim_get_chan_info(vim.v.event.chan).client
               if client ~= nil and client.name == "Firenvim" then
                   vim.o.laststatus = 0
                   vim.o.showtabline = 0
                   require('lualine').hide()
-                  local ok, _ = pcall(vim.cmd, "colorscheme sorbet")
+                  pcall(vim.cmd, "colorscheme sorbet")
               end
           end
         '';

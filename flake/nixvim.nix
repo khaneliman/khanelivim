@@ -46,7 +46,7 @@ let
           enableMan = lib.mkDefault hasNixvimPackages;
           nixpkgs.pkgs = lib.mkDefault nixvimPkgs;
           nixpkgs.config = lib.mkForce { };
-          khanelivim.profile = profile;
+          khanelivim.profile = lib.mkDefault profile;
 
           # Nixvim's package maps still reference the removed luaPackages alias.
           plugins.lint.autoInstall.overrides.luacheck = lib.mkDefault nixvimPkgs.lua55Packages.luacheck;

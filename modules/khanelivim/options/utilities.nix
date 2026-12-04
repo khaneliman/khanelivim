@@ -44,7 +44,7 @@
           "plugin"
         ]
       );
-      default = "plugin";
+      default = "native";
       description = "Undo tree provider to use";
     };
     #keep-sorted end

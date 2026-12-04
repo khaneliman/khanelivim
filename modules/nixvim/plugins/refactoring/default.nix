@@ -137,25 +137,28 @@
     {
       mode = "x";
       key = "<leader>re";
-      action = "<cmd>Refactor extract<cr>";
+      action = ":Refactor extract<cr>";
       options = {
         desc = "Extract Function";
+        silent = true;
       };
     }
     {
       mode = "x";
       key = "<leader>rE";
-      action = "<cmd>Refactor extract_to_file<cr>";
+      action = ":Refactor extract_to_file<cr>";
       options = {
         desc = "Extract Function to File";
+        silent = true;
       };
     }
     {
       mode = "x";
       key = "<leader>rv";
-      action = "<cmd>Refactor extract_var<cr>";
+      action = ":Refactor extract_var<cr>";
       options = {
         desc = "Extract Variable";
+        silent = true;
       };
     }
 

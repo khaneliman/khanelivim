@@ -81,18 +81,6 @@
         silent = true;
       };
     }
-
-    # Quick access for .http files
-    {
-      mode = "n";
-      key = "<CR>";
-      action = "<cmd>Rest run<cr>";
-      options = {
-        desc = "Run HTTP request under cursor";
-        silent = true;
-        buffer = true;
-      };
-    }
   ];
 
   # Auto commands for .http files

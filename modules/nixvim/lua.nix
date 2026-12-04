@@ -8,6 +8,7 @@ let
     "qmljs"
     "teal"
     "yaml.docker-compose"
+    "yaml.ghaction"
     "yaml.gitlab"
     "yaml.helm-values"
   ];

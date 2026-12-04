@@ -4,7 +4,7 @@
     {
       mode = "n";
       key = "<leader>E";
-      action.__raw = "MiniFiles.open()";
+      action.__raw = "function() MiniFiles.open() end";
       options = {
         desc = "Mini Files";
       };

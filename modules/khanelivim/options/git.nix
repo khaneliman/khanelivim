@@ -37,6 +37,9 @@
       default = [
         "gitsigns"
         "guh"
+        "hunk"
+        "native-difftool"
+        "octo"
         "snacks-gh"
         "snacks-gitbrowse"
         "snacks-lazygit"

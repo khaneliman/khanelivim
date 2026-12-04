@@ -85,7 +85,8 @@
         ];
       };
       cmake.enable = true;
-      copilot.enable = !config.plugins.copilot-lua.enable;
+      copilot.enable =
+        builtins.elem "copilot-lsp" config.khanelivim.ai.plugins && !config.plugins.copilot-lua.enable;
       cssls.enable = true;
       dockerls.enable = lib.elem "dockerls" config.khanelivim.lsp.docker;
       docker_language_server.enable = lib.elem "docker-language-server" config.khanelivim.lsp.docker;
@@ -198,31 +199,42 @@
           local client = vim.lsp.get_client_by_id(args.data.client_id)
           if not client then return end
           local web_tools = require("khanelivim.web_tools")
-          local diagnostics_owner = web_tools.preferred_diagnostics_owner(args.buf)
           local filetype = vim.bo[args.buf].filetype
+          local is_web_or_json = web_tools.is_web_filetype(filetype)
+            or filetype == "json"
+            or filetype == "jsonc"
 
-          if client.name == "eslint" and diagnostics_owner == "biome" then
-            vim.lsp.buf_detach_client(args.buf, client.id)
-            return
-          end
+          if is_web_or_json then
+            local diagnostics_owner = web_tools.preferred_diagnostics_owner(args.buf)
 
-          ${lib.optionalString config.plugins.conform-nvim.enable ''
-            local web_formatting_clients = {
-              angularls = true,
-              biome = true,
-              cssls = true,
-              eslint = true,
-              html = true,
-              ts_ls = true,
-              tsgo = true,
-              ["typescript-tools"] = true,
-            }
-
-            if web_tools.is_web_filetype(filetype) and web_formatting_clients[client.name] then
-              client.server_capabilities.documentFormattingProvider = false
-              client.server_capabilities.documentRangeFormattingProvider = false
+            if client.name == "eslint" and diagnostics_owner == "biome" then
+              vim.lsp.buf_detach_client(args.buf, client.id)
+              return
             end
-          ''}
+
+            if client.name == "biome" and diagnostics_owner == "eslint" then
+              vim.lsp.buf_detach_client(args.buf, client.id)
+              return
+            end
+
+            ${lib.optionalString config.plugins.conform-nvim.enable ''
+              local web_formatting_clients = {
+                angularls = true,
+                biome = true,
+                cssls = true,
+                eslint = true,
+                html = true,
+                ts_ls = true,
+                tsgo = true,
+                ["typescript-tools"] = true,
+              }
+
+              if web_tools.is_web_filetype(filetype) and web_formatting_clients[client.name] then
+                client.server_capabilities.documentFormattingProvider = false
+                client.server_capabilities.documentRangeFormattingProvider = false
+              end
+            ''}
+          end
 
           local python_type_checkers = {
             pyright = true,
@@ -661,9 +673,9 @@
   ];
 
   plugins = {
-    lsp-format.enable = !config.plugins.conform-nvim.enable && config.plugins.lsp.enable;
+    lsp-format.enable = !config.plugins.conform-nvim.enable && config.plugins.lspconfig.enable;
     lsp-signature.enable =
-      config.plugins.lsp.enable && config.khanelivim.ui.signatureHelp == "lsp-signature";
+      config.plugins.lspconfig.enable && config.khanelivim.ui.signatureHelp == "lsp-signature";
 
     which-key.settings.spec = [
       {
