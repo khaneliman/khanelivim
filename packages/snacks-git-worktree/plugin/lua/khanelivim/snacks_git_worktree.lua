@@ -27,11 +27,15 @@ local function parse_git_worktree_output(raw)
 			while i <= #raw and raw[i] ~= "" do
 				if raw[i]:match("^branch ") then
 					entry.branch = vim.trim(raw[i]:sub(8))
+				elseif raw[i] == "bare" then
+					entry.bare = true
 				end
 				i = i + 1
 			end
 
-			table.insert(entries, entry)
+			if not entry.bare then
+				table.insert(entries, entry)
+			end
 		else
 			i = i + 1
 		end

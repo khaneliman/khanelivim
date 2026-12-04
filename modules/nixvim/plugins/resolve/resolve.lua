@@ -129,6 +129,60 @@ local function git_root()
 	return git_root_from(directory)
 end
 
+local function jj(args, opts)
+	if vim.fn.executable("jj") ~= 1 then
+		return nil, "jj executable not found"
+	end
+
+	local command = vim.list_extend({ "jj", "--no-pager", "--ignore-working-copy", "--color=never" }, args)
+	local result = vim.system(command, opts or { text = true }):wait()
+
+	if result.code ~= 0 then
+		local message = vim.trim(result.stderr or "")
+		return nil, message ~= "" and message or "jj exited with code " .. result.code
+	end
+
+	return result.stdout or ""
+end
+
+local function jj_root()
+	local filename = vim.api.nvim_buf_get_name(0)
+	local directory = (vim.bo.buftype == "" and filename ~= "") and vim.fs.dirname(filename) or vim.uv.cwd()
+	if not directory then
+		return nil
+	end
+
+	local marker = vim.fs.find(".jj", {
+		path = directory,
+		type = "directory",
+		upward = true,
+		limit = 1,
+	})[1]
+
+	return marker and vim.fs.dirname(marker) or nil
+end
+
+local function jj_conflict_paths(root)
+	local output, err = jj({ "-R", root, "resolve", "--list" })
+	if not output then
+		return nil, err
+	end
+
+	local paths = {}
+	for _, line in ipairs(vim.split(output, "\n", { plain = true, trimempty = true })) do
+		local stripped = line:gsub("%s+%d+%-sided.*$", "")
+		local path = vim.trim(stripped)
+		if path == "" then
+			path = line:match("^(%S+)")
+		end
+		if path and path ~= "" then
+			table.insert(paths, path)
+		end
+	end
+
+	return paths
+end
+
 function M.next_conflict()
 	local current_line = vim.api.nvim_win_get_cursor(0)[1]
 	local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
@@ -173,23 +227,48 @@ end
 
 function M.list_conflicts()
 	local root, root_err = git_root()
-	if not root then
-		vim.notify("ResolveList: " .. root_err, vim.log.levels.WARN)
+	local jj_workspace = jj_root()
+	if not root and not jj_workspace then
+		vim.notify("ResolveList: " .. (root_err or "not inside a Git or Jujutsu repository"), vim.log.levels.WARN)
 		return
 	end
 
-	local output, diff_err = git({ "-C", root, "diff", "--name-only", "--diff-filter=U", "-z" }, { text = false })
-	if not output then
-		vim.notify("ResolveList: " .. diff_err, vim.log.levels.ERROR)
-		return
+	local paths = {}
+	local active_root = root or jj_workspace
+	local vcs_label = "VCS"
+
+	if root then
+		local output, diff_err = git({ "-C", root, "diff", "--name-only", "--diff-filter=U", "-z" }, { text = false })
+		if not output then
+			vim.notify("ResolveList: " .. diff_err, vim.log.levels.ERROR)
+			return
+		end
+
+		paths = vim.split(output, "\0", { plain = true, trimempty = true })
+		if #paths > 0 then
+			vcs_label = "Git"
+		end
+	end
+
+	if #paths == 0 and jj_workspace then
+		local jj_paths, jj_err = jj_conflict_paths(jj_workspace)
+		if not jj_paths then
+			if not root then
+				vim.notify("ResolveList: " .. jj_err, vim.log.levels.ERROR)
+				return
+			end
+		elseif #jj_paths > 0 then
+			paths = jj_paths
+			active_root = jj_workspace
+			vcs_label = "JJ"
+		end
 	end
 
 	local items = {}
 	local buffers = loaded_buffer_lines()
-	local paths = vim.split(output, "\0", { plain = true, trimempty = true })
 
 	for _, relative_path in ipairs(paths) do
-		local path = vim.fs.joinpath(root, relative_path)
+		local path = vim.fs.joinpath(active_root, relative_path)
 		local lines = read_lines(path, buffers)
 		local marker_found = false
 
@@ -214,12 +293,12 @@ function M.list_conflicts()
 	end
 
 	vim.fn.setqflist({}, "r", {
-		title = "Git conflicts",
+		title = vcs_label .. " conflicts",
 		items = items,
 	})
 
 	if #items == 0 then
-		vim.notify("No unresolved Git conflicts found", vim.log.levels.INFO)
+		vim.notify("No unresolved conflicts found", vim.log.levels.INFO)
 		return
 	end
 

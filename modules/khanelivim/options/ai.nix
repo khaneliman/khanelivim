@@ -14,10 +14,8 @@ in
           "avante"
           "claudecode"
           "codecompanion"
-          "codex"
           "copilot"
           "copilot-lsp"
-          "gemini"
           "minuet"
           "opencode"
           "sidekick"
@@ -25,13 +23,14 @@ in
         ]
       );
       default = [
+        "avante"
         "claudecode"
+        "codecompanion"
         "copilot"
         "copilot-lsp"
-        "codex"
-        "gemini"
         "opencode"
         "sidekick"
+        "windsurf"
       ];
       # The account-backed gate filters the merged value here. It cannot force
       # this option instead, because reading the list to filter it would create
@@ -50,8 +49,7 @@ in
         Available plugins:
         - avante: Claude AI interface with inline editing
         - claudecode: Claude Code integration
-        - codecompanion: Gemini-based AI assistant
-        - codex: OpenAI Codex integration
+        - codecompanion: Programmable chat and inline assistant
         - copilot: GitHub Copilot (includes chat)
         - copilot-lsp: GitHub Copilot LSP integration
         - minuet: Local completion at the cursor, served by ollama

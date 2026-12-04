@@ -90,12 +90,33 @@
     {
       event = [
         "FocusGained"
+        "TermClose"
+        "TermLeave"
         "BufEnter"
+      ];
+      pattern = "*";
+      callback.__raw = ''
+        function()
+          if vim.fn.mode() ~= "c" and vim.fn.getcmdwintype() == "" then
+            vim.cmd("checktime")
+          end
+        end
+      '';
+    }
+    # Fallback polling when Neovim's built-in libuv autoread watcher is absent
+    {
+      event = [
         "CursorHold"
         "CursorHoldI"
       ];
       pattern = "*";
-      command = "if mode() != 'c' | checktime | endif";
+      callback.__raw = ''
+        function()
+          if not package.loaded["nvim.autoread"] and vim.fn.mode() ~= "c" and vim.fn.getcmdwintype() == "" then
+            vim.cmd("checktime")
+          end
+        end
+      '';
     }
   ];
 }

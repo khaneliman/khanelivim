@@ -11,8 +11,20 @@
       # See: https://github.com/Exafunction/windsurf.nvim
       enable = builtins.elem "windsurf" config.khanelivim.ai.plugins;
 
+      lazyLoad.settings = {
+        cmd = [ "Codeium" ];
+        event = [ "InsertEnter" ];
+      };
+
       settings = {
-        enable_chat = true;
+        enable_chat = config.khanelivim.ai.chatEnable;
+        enable_cmp_source = false;
+        virtual_text = {
+          enabled = true;
+          key_bindings = {
+            accept = "<M-y>";
+          };
+        };
 
         tools = {
           curl = lib.getExe pkgs.curl;
@@ -24,7 +36,7 @@
     };
   };
 
-  keymaps = lib.mkIf (builtins.elem "windsurf" config.khanelivim.ai.plugins) [
+  keymaps = lib.mkIf (config.plugins.windsurf-nvim.enable && config.khanelivim.ai.chatEnable) [
     {
       mode = "n";
       key = "<leader>aC";

@@ -21,7 +21,7 @@
       };
 
       settings = {
-        strategies = {
+        interactions = {
           chat = {
             adapter = "codex";
           };

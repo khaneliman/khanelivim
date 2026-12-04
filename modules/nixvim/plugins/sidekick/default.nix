@@ -4,6 +4,36 @@
   pkgs,
   ...
 }:
+let
+  triggerLoad = lib.optionalString config.plugins.lz-n.enable ''require("lz.n").trigger_load("sidekick.nvim")'';
+  mkCliMap =
+    {
+      key,
+      provider,
+      binary,
+      desc,
+      mode ? [
+        "n"
+        "x"
+      ],
+    }:
+    {
+      inherit mode key;
+      action.__raw = ''
+        function()
+          if vim.fn.executable("${binary}") ~= 1 then
+            vim.notify("${binary} CLI not found in PATH", vim.log.levels.WARN)
+            return
+          end
+          ${triggerLoad}
+          require("sidekick.cli").toggle({ name = "${provider}", focus = true })
+        end
+      '';
+      options = {
+        inherit desc;
+      };
+    };
+in
 {
   config = {
     plugins = {
@@ -21,20 +51,14 @@
           ];
         });
 
-        lazyLoad.settings.keys = [
-          {
-            __unkeyed-1 = "<leader>ast";
-            desc = "Sidekick Toggle";
-          }
-          {
-            __unkeyed-1 = "<leader>asP";
-            mode = [
-              "n"
-              "v"
-            ];
-            desc = "Ask Prompt";
-          }
-        ];
+        lazyLoad.settings = {
+          event = [
+            "InsertEnter"
+            "LspAttach"
+          ];
+          cmd = [ "Sidekick" ];
+          lazy = true;
+        };
 
         settings = {
           cli.tools = {
@@ -115,9 +139,38 @@
               continue = [ "--continue" ];
               format.__raw = ''
                 function(text)
-                  require("sidekick.text").transform(text, function(str)
+                  local Text = require("sidekick.text")
+
+                  Text.transform(text, function(str)
                     return str:find("[^%w/_%.%-]") and ('"' .. str .. '"') or str
                   end, "SidekickLocFile")
+
+                  return Text.to_string(text)
+                end
+              '';
+            };
+
+            gemini_yolo = {
+              cmd = [
+                "gemini"
+                "--yolo"
+              ];
+              is_proc = "\\<gemini\\>";
+              url = "https://github.com/google-gemini/gemini-cli";
+              resume = [ "--resume" ];
+              continue = [
+                "--resume"
+                "latest"
+              ];
+              format.__raw = ''
+                function(text)
+                  local Text = require("sidekick.text")
+
+                  Text.transform(text, function(str)
+                    return str:gsub("([^%w/_%.%-])", "\\%1")
+                  end, "SidekickLocFile")
+
+                  return Text.to_string(text)
                 end
               '';
             };
@@ -159,7 +212,7 @@
         {
           __unkeyed-1 = "<leader>as";
           group = "Sidekick";
-          icon = "🤖";
+          icon = "󰚩";
           mode = [
             "n"
             "v"
@@ -185,7 +238,7 @@
           action.__raw = ''
             function()
               -- if there is a next edit, jump to it, otherwise apply it if any
-              if require("sidekick").nes_jump_or_apply() then
+              if package.loaded["sidekick"] and require("sidekick").nes_jump_or_apply() then
                 return
               end
               ${lib.optionalString config.plugins.copilot-lsp.enable ''
@@ -226,7 +279,7 @@
           action.__raw = ''
             function()
               -- Try sidekick NES first
-              if require("sidekick").nes_jump_or_apply() then
+              if package.loaded["sidekick"] and require("sidekick").nes_jump_or_apply() then
                 return
               end
               -- Try copilot-lsp NES if available
@@ -249,7 +302,12 @@
         {
           mode = "n";
           key = "<leader>ast";
-          action.__raw = "function() require('sidekick.cli').toggle({ focus = true }) end";
+          action.__raw = ''
+            function()
+              ${triggerLoad}
+              require("sidekick.cli").toggle({ focus = true })
+            end
+          '';
           options.desc = "Sidekick Toggle";
         }
         {
@@ -258,51 +316,145 @@
             "v"
           ];
           key = "<leader>asP";
-          action.__raw = "function() require('sidekick.cli').prompt() end";
+          action.__raw = ''
+            function()
+              ${triggerLoad}
+              require("sidekick.cli").prompt()
+            end
+          '';
           options.desc = "Ask Prompt";
         }
+        {
+          mode = [
+            "n"
+            "x"
+          ];
+          key = "<leader>ass";
+          action.__raw = ''
+            function()
+              ${triggerLoad}
+              require("sidekick.cli").send({ msg = "{this}" })
+            end
+          '';
+          options.desc = "Send This";
+        }
+        {
+          mode = "n";
+          key = "<leader>asf";
+          action.__raw = ''
+            function()
+              ${triggerLoad}
+              require("sidekick.cli").send({ msg = "{file}" })
+            end
+          '';
+          options.desc = "Send File";
+        }
+        {
+          mode = "n";
+          key = "<leader>asd";
+          action.__raw = ''
+            function()
+              ${triggerLoad}
+              require("sidekick.cli").send({ prompt = "diagnostics" })
+            end
+          '';
+          options.desc = "Send Buffer Diagnostics";
+        }
+        {
+          mode = "n";
+          key = "<leader>asD";
+          action.__raw = ''
+            function()
+              ${triggerLoad}
+              require("sidekick.cli").send({ prompt = "diagnostics_all" })
+            end
+          '';
+          options.desc = "Send Workspace Diagnostics";
+        }
+        (mkCliMap {
+          key = "<leader>asc";
+          provider = "claude";
+          binary = "claude";
+          desc = "Claude Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asC";
+          provider = "copilot";
+          binary = "copilot";
+          desc = "Copilot Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asa";
+          provider = "antigravity";
+          binary = "agy";
+          desc = "Antigravity Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asg";
+          provider = "gemini";
+          binary = "gemini";
+          desc = "Gemini Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>aso";
+          provider = "opencode";
+          binary = "opencode";
+          desc = "Opencode Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asx";
+          provider = "codex";
+          binary = "codex";
+          desc = "Codex Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asp";
+          provider = "pi";
+          binary = "pi";
+          desc = "PI Coding Agent Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asyc";
+          provider = "claude_yolo";
+          binary = "claude";
+          desc = "Claude YOLO Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asyC";
+          provider = "copilot_yolo";
+          binary = "copilot";
+          desc = "Copilot YOLO Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asya";
+          provider = "antigravity_yolo";
+          binary = "agy";
+          desc = "Antigravity YOLO Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asyg";
+          provider = "gemini_yolo";
+          binary = "gemini";
+          desc = "Gemini YOLO Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asyo";
+          provider = "opencode_yolo";
+          binary = "opencode";
+          desc = "Opencode YOLO Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asyx";
+          provider = "codex_yolo";
+          binary = "codex";
+          desc = "Codex YOLO Toggle";
+        })
+        (mkCliMap {
+          key = "<leader>asyp";
+          provider = "pi_yolo";
+          binary = "pi";
+          desc = "PI Coding Agent YOLO Toggle";
+        })
       ];
-
-    autoCmd = lib.optionals config.plugins.sidekick.enable [
-      {
-        event = "VimEnter";
-        callback.__raw = ''
-          function()
-            local opts = function(desc)
-              return { desc = desc }
-            end
-
-            local map = function(mode, key, provider, binary, desc)
-              if vim.fn.executable(binary) ~= 1 then
-                return
-              end
-
-              vim.keymap.set(mode, key, function()
-                ${lib.optionalString config.plugins.lz-n.enable "require('lz.n').trigger_load('sidekick.nvim')"}
-                require("sidekick.cli").toggle({ name = provider, focus = true })
-              end, opts(desc))
-            end
-
-            local yolo = function(mode, key, provider, binary, desc)
-              map(mode, key, provider .. "_yolo", binary, desc)
-            end
-
-            map({ "n", "v" }, "<leader>asc", "claude", "claude", "Claude Toggle")
-            map({ "n", "v" }, "<leader>asC", "copilot", "copilot", "Copilot Toggle")
-            map({ "n", "v" }, "<leader>asa", "antigravity", "agy", "Antigravity Toggle")
-            map({ "n", "v" }, "<leader>aso", "opencode", "opencode", "Opencode Toggle")
-            map({ "n", "v" }, "<leader>asx", "codex", "codex", "Codex Toggle")
-            map({ "n", "v" }, "<leader>asp", "pi", "pi", "PI Coding Agent Toggle")
-
-            yolo({ "n", "v" }, "<leader>asyc", "claude", "claude", "Claude YOLO Toggle")
-            yolo({ "n", "v" }, "<leader>asyC", "copilot", "copilot", "Copilot YOLO Toggle")
-            yolo({ "n", "v" }, "<leader>asya", "antigravity", "agy", "Antigravity YOLO Toggle")
-            yolo({ "n", "v" }, "<leader>asyo", "opencode", "opencode", "Opencode YOLO Toggle")
-            yolo({ "n", "v" }, "<leader>asyx", "codex", "codex", "Codex YOLO Toggle")
-            yolo({ "n", "v" }, "<leader>asyp", "pi", "pi", "PI Coding Agent Toggle")
-          end
-        '';
-      }
-    ];
   };
 }

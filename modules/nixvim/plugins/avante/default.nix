@@ -5,13 +5,32 @@
   ...
 }:
 {
+  performance.combinePlugins.standalonePlugins = lib.mkIf config.plugins.avante.enable [
+    "mega.logging"
+  ];
+
   plugins = {
     avante = {
       # avante.nvim documentation
       # See: https://github.com/yetone/avante.nvim
       enable = builtins.elem "avante" config.khanelivim.ai.plugins;
 
-      lazyLoad.settings.event = [ "DeferredUIEnter" ];
+      packageDecorator = lib.mkIf config.plugins.img-clip.enable (
+        pkg:
+        pkg.overrideAttrs (old: {
+          dependencies = builtins.filter (d: (d.pname or "") != "img-clip.nvim") (old.dependencies or [ ]);
+          doCheck = false;
+        })
+      );
+
+      lazyLoad.settings = {
+        before.__raw = lib.mkIf (config.plugins.img-clip.enable && config.plugins.lz-n.enable) ''
+          function()
+            require("lz.n").trigger_load("img-clip.nvim")
+          end
+        '';
+        event = [ "DeferredUIEnter" ];
+      };
 
       settings = {
         provider = "codex";
@@ -72,7 +91,7 @@
           toggle = {
             default = "<leader>aat";
             debug = "<leader>aad";
-            hint = "<leader>aah";
+            hint = "<leader>aaH";
             selection = "<leader>aaC";
             suggestion = "<leader>aas";
             repomap = "<leader>aaR";

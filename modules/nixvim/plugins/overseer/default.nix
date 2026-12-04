@@ -10,18 +10,14 @@
         "OverseerOpen"
         "OverseerClose"
         "OverseerToggle"
-        "OverseerSaveBundle"
-        "OverseerLoadBundle"
-        "OverseerDeleteBundle"
         "OverseerShell"
         "OverseerRun"
         "OverseerTaskAction"
-        "OverseerClearCache"
       ];
     };
   };
 
-  keymaps = lib.mkIf (config.khanelivim.tasks.tool == "overseer") [
+  keymaps = lib.mkIf config.plugins.overseer.enable [
     {
       mode = "n";
       key = "<leader>RR";

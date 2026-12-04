@@ -53,7 +53,24 @@
       luaConfig = ''
         require('jjsigns').setup(${lib.generators.toLua { } config.plugins.jjsigns.settings})
       '';
+      ensureLoaded = ''
+        if not vim.g.khanelivim_jjsigns_loaded then
+          vim.g.khanelivim_jjsigns_loaded = true
+          ${lib.optionalString config.plugins.lz-n.enable ''
+            require("lz.n").trigger_load("jjsigns.nvim")
+          ''}
+          ${lib.optionalString (!config.plugins.lz-n.enable) luaConfig}
+        end
+      '';
       loadIfJjRepo = ''
+        if vim.g.khanelivim_jjsigns_loaded then
+          return
+        end
+
+        if vim.bo[args.buf].buftype ~= "" then
+          return
+        end
+
         local path = vim.api.nvim_buf_get_name(args.buf)
         if path == "" then
           return
@@ -64,15 +81,12 @@
           return
         end
 
-        if vim.g.khanelivim_jjsigns_loaded then
+        -- Prefer gitsigns in colocated .jj + .git repositories (including Git worktrees).
+        if vim.fn.finddir(".git", dir .. ";") ~= "" or vim.fn.findfile(".git", dir .. ";") ~= "" then
           return
         end
 
-        vim.g.khanelivim_jjsigns_loaded = true
-        ${lib.optionalString config.plugins.lz-n.enable ''
-          require("lz.n").trigger_load("jjsigns.nvim")
-        ''}
-        ${lib.optionalString (!config.plugins.lz-n.enable) luaConfig}
+        ${ensureLoaded}
       '';
     in
     lib.mkIf config.plugins.jjsigns.enable {
@@ -86,7 +100,7 @@
       ];
 
       plugins = {
-        lz-n = {
+        lz-n = lib.mkIf config.plugins.lz-n.enable {
           plugins = [
             {
               __unkeyed-1 = "jjsigns.nvim";
@@ -119,7 +133,22 @@
         {
           mode = "n";
           key = "<leader>ugj";
-          action = "<cmd>JjSigns toggle<CR>";
+          action.__raw = ''
+            function()
+              local active
+              if not vim.g.khanelivim_jjsigns_loaded then
+                ${ensureLoaded}
+                active = require("jjsigns.config").config.enabled
+              else
+                require("jjsigns").toggle()
+                active = require("jjsigns.config").config.enabled
+              end
+              if package.loaded["gitsigns"] then
+                require("gitsigns").toggle_signs(not active)
+              end
+              vim.notify("JjSigns " .. (active and "enabled" or "disabled"), vim.log.levels.INFO)
+            end
+          '';
           options = {
             desc = "Toggle JjSigns";
           };
@@ -127,7 +156,12 @@
         {
           mode = "n";
           key = "<leader>ugS";
-          action = "<cmd>JjSigns toggle_signs<CR>";
+          action.__raw = ''
+            function()
+              ${ensureLoaded}
+              vim.cmd("JjSigns toggle_signs")
+            end
+          '';
           options = {
             desc = "Toggle JjSigns Column";
           };
@@ -135,7 +169,12 @@
         {
           mode = "n";
           key = "<leader>ugN";
-          action = "<cmd>JjSigns toggle_numhl<CR>";
+          action.__raw = ''
+            function()
+              ${ensureLoaded}
+              vim.cmd("JjSigns toggle_numhl")
+            end
+          '';
           options = {
             desc = "Toggle JjSigns Number Highlight";
           };
@@ -143,7 +182,12 @@
         {
           mode = "n";
           key = "<leader>ugL";
-          action = "<cmd>JjSigns toggle_linehl<CR>";
+          action.__raw = ''
+            function()
+              ${ensureLoaded}
+              vim.cmd("JjSigns toggle_linehl")
+            end
+          '';
           options = {
             desc = "Toggle JjSigns Line Highlight";
           };

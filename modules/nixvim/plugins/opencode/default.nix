@@ -3,47 +3,33 @@
   lib,
   ...
 }:
+let
+  triggerLoad = lib.optionalString config.plugins.lz-n.enable ''require("lz.n").trigger_load("opencode.nvim")'';
+in
 {
   plugins = {
     opencode = {
       # opencode.nvim documentation
-      # See: https://github.com/sudo-tee/opencode.nvim
+      # See: https://github.com/nickjvandyke/opencode.nvim
       enable = builtins.elem "opencode" config.khanelivim.ai.plugins;
 
-      settings = {
-        auto_reload = true;
-      }
-      // lib.optionalAttrs config.plugins.snacks.enable {
-        server.__raw = ''
-          (function()
-            local opencode_cmd = "opencode --port"
-            local snacks_terminal_opts = {
-              win = {
-                position = "right",
-                enter = true,
-                on_win = function(win)
-                  require("opencode.terminal").setup(win.win)
-                end,
-              },
-            }
-
-            return {
-              start = function()
-                require("snacks.terminal").open(opencode_cmd, snacks_terminal_opts)
-              end,
-              stop = function()
-                local terminal = require("snacks.terminal").get(opencode_cmd, snacks_terminal_opts)
-                if terminal then
-                  terminal:close()
-                end
-              end,
-              toggle = function()
-                require("snacks.terminal").toggle(opencode_cmd, snacks_terminal_opts)
-              end,
-            }
-          end)()
+      lazyLoad.settings = {
+        lazy = true;
+        after.__raw = lib.mkIf config.plugins.snacks.enable ''
+          function()
+            require("opencode.config").opts.server.start = function()
+              require("snacks.terminal").open("opencode --port", {
+                win = {
+                  position = "right",
+                  enter = false,
+                },
+              })
+            end
+          end
         '';
       };
+
+      settings = { };
     };
 
     which-key.settings.spec = lib.optionals config.plugins.opencode.enable [
@@ -53,7 +39,7 @@
         icon = "";
         mode = [
           "n"
-          "v"
+          "x"
         ];
       }
     ];
@@ -63,7 +49,26 @@
     {
       mode = "n";
       key = "<leader>aot";
-      action.__raw = "function() require('opencode').toggle() end";
+      action.__raw =
+        if config.plugins.snacks.enable then
+          ''
+            function()
+              ${triggerLoad}
+              require("snacks.terminal").toggle("opencode --port", {
+                win = {
+                  position = "right",
+                  enter = true,
+                },
+              })
+            end
+          ''
+        else
+          ''
+            function()
+              ${triggerLoad}
+              vim.cmd("vsplit term://opencode --port")
+            end
+          '';
       options.desc = "Toggle opencode";
     }
     {
@@ -73,54 +78,54 @@
       options.desc = "Ask opencode";
     }
     {
-      mode = "n";
+      mode = [
+        "n"
+        "x"
+      ];
       key = "<leader>aoa";
-      action.__raw = "function() require('opencode').ask('@cursor: ') end";
+      action.__raw = "function() require('opencode').ask('@this: ') end";
       options.desc = "Ask opencode about this";
-    }
-    {
-      mode = "v";
-      key = "<leader>aoa";
-      action.__raw = "function() require('opencode').ask('@selection: ') end";
-      options.desc = "Ask opencode about selection";
     }
     {
       mode = "n";
       key = "<leader>aon";
-      action.__raw = "function() require('opencode').command('session_new') end";
+      action.__raw = "function() require('opencode').command('session.new') end";
       options.desc = "New opencode session";
     }
     {
       mode = "n";
-      key = "<leader>aoy";
-      action.__raw = "function() require('opencode').command('messages_copy') end";
-      options.desc = "Copy last opencode response";
+      key = "<leader>aoi";
+      action.__raw = "function() require('opencode').command('session.interrupt') end";
+      options.desc = "Interrupt opencode session";
     }
     {
       mode = "n";
-      key = "<S-C-u>";
-      action.__raw = "function() require('opencode').command('messages_half_page_up') end";
-      options.desc = "Messages half page up";
+      key = "<leader>aou";
+      action.__raw = "function() require('opencode').command('session.half.page.up') end";
+      options.desc = "Scroll opencode up";
     }
     {
       mode = "n";
-      key = "<S-C-d>";
-      action.__raw = "function() require('opencode').command('messages_half_page_down') end";
-      options.desc = "Messages half page down";
+      key = "<leader>aod";
+      action.__raw = "function() require('opencode').command('session.half.page.down') end";
+      options.desc = "Scroll opencode down";
     }
     {
       mode = [
         "n"
-        "v"
+        "x"
       ];
       key = "<leader>aos";
       action.__raw = "function() require('opencode').select() end";
       options.desc = "Select opencode prompt";
     }
     {
-      mode = "n";
+      mode = [
+        "n"
+        "x"
+      ];
       key = "<leader>aoe";
-      action.__raw = "function() require('opencode').prompt('Explain @cursor and its context') end";
+      action.__raw = "function() require('opencode').prompt('Explain @this and its context') end";
       options.desc = "Explain this code";
     }
   ];
