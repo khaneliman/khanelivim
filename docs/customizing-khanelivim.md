@@ -54,7 +54,7 @@ Examples:
 ```nix
 {
   plugins.lualine.settings.options.theme = "gruvbox";
-  plugins.typescript-tools.settings.settings.tsserver_max_memory = "auto";
+  plugins.blink-cmp.settings.completion.documentation.auto_show_delay_ms = 100;
 }
 ```
 

@@ -266,6 +266,7 @@ let
           neotest-playwright
           neotest-plenary
           neotest-python
+          neotest-vitest
           neotest-zig
         ]
       );
@@ -470,7 +471,39 @@ in
               "%.test%.ts$"
               "%.test%.tsx$"
             ];
-            rootPatterns = [ "package.json" ];
+            rootPatterns = [
+              "bun.lock"
+              "bun.lockb"
+              "bunfig.toml"
+            ];
+          })
+          (lazyAdapter {
+            name = "neotest-vitest";
+            module = "neotest-vitest";
+            filetypes = [
+              "javascript"
+              "javascriptreact"
+              "typescript"
+              "typescriptreact"
+            ];
+            patterns = [
+              "%.spec%.js$"
+              "%.spec%.jsx$"
+              "%.spec%.ts$"
+              "%.spec%.tsx$"
+              "%.test%.js$"
+              "%.test%.jsx$"
+              "%.test%.ts$"
+              "%.test%.tsx$"
+            ];
+            rootPatterns = [
+              "package.json"
+              "vitest.config.ts"
+              "vitest.config.mts"
+              "vitest.config.js"
+              "vitest.config.mjs"
+            ];
+            packageJsonPatterns = [ "\"vitest\"" ];
           })
           (lazyAdapter {
             name = "neotest-bash";

@@ -41,7 +41,6 @@
         ]
       );
       default = [
-        "dockerls"
         "docker-language-server"
       ];
       description = "Which Docker LSPs to enable.";
@@ -98,6 +97,7 @@
             "pyright"
             "pylsp"
             "basedpyright"
+            "ty"
           ]
         );
         default = "basedpyright";
@@ -129,12 +129,12 @@
     typescript = lib.mkOption {
       type = lib.types.nullOr (
         lib.types.enum [
-          "typescript-tools"
+          "tsc"
+          "vtsls"
           "ts_ls"
-          "tsgo"
         ]
       );
-      default = "typescript-tools";
+      default = "tsc";
       description = "Which TypeScript/JavaScript LSP integration to use.";
     };
     # keep-sorted end

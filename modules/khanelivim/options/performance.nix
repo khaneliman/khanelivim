@@ -120,8 +120,6 @@
           "tree-sitter-odin"
           "tree-sitter-perl"
           "tree-sitter-purescript"
-          "tree-sitter-qmljs"
-          "tree-sitter-razor"
           "tree-sitter-ruby"
           "tree-sitter-scala"
           "tree-sitter-slang"

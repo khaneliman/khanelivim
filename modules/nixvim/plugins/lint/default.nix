@@ -26,7 +26,6 @@
         event = [
           "BufReadPost"
           "BufWritePost"
-          "InsertLeave"
         ];
         callback.__raw = ''
           function(args)
@@ -45,9 +44,9 @@
 
       lintersByFt = {
         bash = [ "shellcheck" ];
-        c = [ "clangtidy" ];
+        c = lib.mkIf (!config.lsp.servers.clangd.enable) [ "clangtidy" ];
         cmake = [ "cmakelint" ];
-        cpp = [ "clangtidy" ];
+        cpp = lib.mkIf (!config.lsp.servers.clangd.enable) [ "clangtidy" ];
         # TODO:
         # cs = [ "sonarlint" ];
         css = lib.mkIf (!config.lsp.servers.stylelint_lsp.enable) [ "stylelint" ];

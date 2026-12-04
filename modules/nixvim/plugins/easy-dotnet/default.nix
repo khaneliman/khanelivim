@@ -90,6 +90,7 @@
       };
 
       settings = {
+        lsp.enabled = config.khanelivim.lsp.csharp == null;
         picker =
           if config.plugins.snacks.enable then
             "snacks"

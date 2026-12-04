@@ -16,7 +16,9 @@
         auto_attach = true;
         preference = [
           "clangd"
-          "tsserver"
+          "tsc"
+          "vtsls"
+          "ts_ls"
         ];
       };
     };

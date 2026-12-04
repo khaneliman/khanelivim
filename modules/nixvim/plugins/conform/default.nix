@@ -112,12 +112,12 @@
           c = [ "clang_format" ];
           cmake = [ "cmake_format" ];
           cpp = [ "clang_format" ];
-          cs = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ "csharpier" ];
+          cs = [ "csharpier" ];
           css = [ "stylelint" ];
           scss = [ "stylelint" ];
           sass = [ "stylelint" ];
           fish = [ "fish_indent" ];
-          fsharp = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ "fantomas" ];
+          fsharp = [ "fantomas" ];
           gdscript = [ "gdformat" ];
           go = [ "golines" ];
           java = [ "google-java-format" ];
@@ -133,7 +133,19 @@
             timeout_ms = 2000;
             stop_after_first = true;
           };
-          json = [ "jq" ];
+          json = {
+            __unkeyed-1 = "prettierd";
+            __unkeyed-2 = "biome";
+            __unkeyed-3 = "jq";
+            timeout_ms = 2000;
+            stop_after_first = true;
+          };
+          jsonc = {
+            __unkeyed-1 = "prettierd";
+            __unkeyed-2 = "biome";
+            timeout_ms = 2000;
+            stop_after_first = true;
+          };
           html = [ "prettierd" ];
           http = [ "kulala-fmt" ];
           kdl = [ "kdlfmt" ];
@@ -141,9 +153,8 @@
           markdown = [ "deno_fmt" ];
           nix = [ "nixfmt" ];
           python = [
-            "ruff_fix"
-            "ruff_format"
             "ruff_organize_imports"
+            "ruff_format"
           ];
           rest = [ "kulala-fmt" ];
           rust = [ "rustfmt" ];
@@ -182,7 +193,7 @@
         };
 
         formatters = {
-          csharpier = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
+          csharpier = {
             command = lib.getExe pkgs.csharpier;
           };
         };

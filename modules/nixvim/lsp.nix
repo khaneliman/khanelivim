@@ -19,10 +19,6 @@
     # keep-sorted end
   ];
 
-  extraPackages = lib.mkIf (config.khanelivim.lsp.typescript == "tsgo") [
-    pkgs.typescript-go
-  ];
-
   lsp = {
     completion = {
       enable = config.khanelivim.completion.tool == "native";
@@ -114,7 +110,28 @@
         enable = true;
         package = pkgs.gdtoolkit_4;
       };
-      gopls.enable = true;
+      gopls = {
+        enable = true;
+        config.settings.gopls = {
+          gofumpt = true;
+          staticcheck = true;
+          analyses = {
+            nilness = true;
+            unusedparams = true;
+            unusedwrite = true;
+            useany = true;
+          };
+          hints = {
+            assignVariableTypes = true;
+            compositeLiteralFields = true;
+            compositeLiteralTypes = true;
+            constantValues = true;
+            functionTypeParameters = true;
+            parameterNames = true;
+            rangeVariableTypes = true;
+          };
+        };
+      };
       html.enable = true;
       hyprls.enable = true;
       java_language_server.enable = config.khanelivim.lsp.java == "java-language-server";
@@ -124,6 +141,10 @@
       pyright.enable = config.khanelivim.lsp.python.typeChecker == "pyright";
       pylsp.enable = config.khanelivim.lsp.python.typeChecker == "pylsp";
       basedpyright.enable = config.khanelivim.lsp.python.typeChecker == "basedpyright";
+      ty = {
+        enable = config.khanelivim.lsp.python.typeChecker == "ty";
+        package = pkgs.ty;
+      };
       qmlls.enable = true;
       ruff.enable = lib.elem "ruff" config.khanelivim.lsp.python.linters;
       roslyn_ls.enable = config.khanelivim.lsp.csharp == "roslyn_ls";
@@ -156,7 +177,21 @@
       taplo.enable = true;
       teal_ls.enable = true;
       ts_ls.enable = config.khanelivim.lsp.typescript == "ts_ls";
-      tsgo.enable = config.khanelivim.lsp.typescript == "tsgo";
+      tsc = {
+        enable = config.khanelivim.lsp.typescript == "tsc";
+        package = pkgs.typescript;
+      };
+      vtsls = {
+        enable = config.khanelivim.lsp.typescript == "vtsls";
+        package = pkgs.vtsls;
+        config.settings = {
+          vtsls.autoUseWorkspaceTsdk = true;
+          typescript = {
+            preferences.includePackageJsonAutoImports = "on";
+            suggest.completeFunctionCalls = true;
+          };
+        };
+      };
       yamlls.enable = true;
     };
   };
@@ -225,8 +260,8 @@
                 eslint = true,
                 html = true,
                 ts_ls = true,
-                tsgo = true,
-                ["typescript-tools"] = true,
+                tsc = true,
+                vtsls = true,
               }
 
               if web_tools.is_web_filetype(filetype) and web_formatting_clients[client.name] then
@@ -240,6 +275,7 @@
             pyright = true,
             basedpyright = true,
             pylsp = true,
+            ty = true,
           }
 
           if client.name == "ruff" then

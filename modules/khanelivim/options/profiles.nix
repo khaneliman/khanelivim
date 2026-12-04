@@ -106,7 +106,7 @@ let
         java = "java-language-server";
         navigation = "native";
         rust = "rust-analyzer";
-        typescript = "ts_ls";
+        typescript = "tsc";
       };
 
       editor = mkDefaultAttrs {
@@ -271,7 +271,7 @@ let
         java = "nvim-java";
         navigation = "glance";
         rust = "rustaceanvim";
-        typescript = "typescript-tools";
+        typescript = "tsc";
       };
 
       performance.optimizer = lib.mkDefault [ "faster" ];
@@ -382,8 +382,6 @@ in
         kulala.settings.debug = lib.mkForce true;
 
         overseer.settings.log_level = lib.mkForce (lib.nixvim.mkRaw "vim.log.levels.TRACE");
-
-        typescript-tools.settings.settings.tsserver_logs = lib.mkForce "verbose";
       };
 
       extraConfigVim = ''

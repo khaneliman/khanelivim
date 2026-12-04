@@ -5,7 +5,6 @@
       type = lib.types.nullOr (
         lib.types.enum [
           "overseer"
-          "vs-tasks"
         ]
       );
       default = "overseer";
