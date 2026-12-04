@@ -4,12 +4,6 @@
   ...
 }:
 {
-  extraConfigLuaPre = lib.mkIf (config.khanelivim.ui.bufferDelete == "snacks") ''
-    -- Disable built-in diagnostic keymaps that conflict with <C-W> closing a buffer
-    vim.keymap.del('n', '<C-W>d')
-    vim.keymap.del('n', '<C-W><C-D>')
-  '';
-
   plugins = {
     snacks = {
       settings = {
@@ -21,7 +15,7 @@
   keymaps = lib.mkIf (config.khanelivim.ui.bufferDelete == "snacks") [
     {
       mode = "n";
-      key = "<C-w>";
+      key = "<leader>bd";
       action = "<cmd>lua Snacks.bufdelete.delete()<cr>";
       options = {
         desc = "Close buffer";

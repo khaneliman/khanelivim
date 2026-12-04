@@ -70,13 +70,13 @@ in
               "<leader>." = {
                 action = "<C-w>j";
                 options = {
-                  desc = "Up window";
+                  desc = "Down window";
                 };
               };
               "<leader>," = {
                 action = "<C-w>k";
                 options = {
-                  desc = "Down window";
+                  desc = "Up window";
                 };
               };
 
@@ -127,10 +127,10 @@ in
                   desc = "Quit";
                 };
               };
-              "<C-n>" = {
+              "<leader>bn" = {
                 action = "<Cmd>enew<CR>";
                 options = {
-                  desc = "New file";
+                  desc = "New buffer";
                 };
               };
               "<leader>W" = {
@@ -173,16 +173,22 @@ in
                   desc = "Next buffer";
                 };
               };
-              "<TAB>" = {
-                action = "<cmd>bnext<CR>";
-                options = {
-                  desc = "Next buffer (default)";
-                };
-              };
               "<leader>b[" = {
                 action = "<cmd>bprevious<CR>";
                 options = {
                   desc = "Previous buffer";
+                };
+              };
+              "H" = {
+                action = "<cmd>bprevious<CR>";
+                options = {
+                  desc = "Previous buffer";
+                };
+              };
+              "L" = {
+                action = "<cmd>bnext<CR>";
+                options = {
+                  desc = "Next buffer";
                 };
               };
               "<S-TAB>" = {
@@ -204,7 +210,15 @@ in
                 action = "<cmd>vertical resize -2<CR>";
               };
             }
-            // lib.optionalAttrs (!hasSnacksPicker) {
+            // lib.optionalAttrs (!config.plugins.sidekick.enable) {
+              "<TAB>" = {
+                action = "<cmd>bnext<CR>";
+                options = {
+                  desc = "Next buffer (default)";
+                };
+              };
+            }
+            // lib.optionalAttrs (!(hasSnacksPicker && config.khanelivim.lsp.navigation == "picker")) {
               "gy" = {
                 action = ''"+y'';
                 options = {
@@ -249,7 +263,7 @@ in
                     function ()
                       local is_enabled = not vim.diagnostic.is_enabled({ bufnr = 0 })
                       vim.diagnostic.enable(is_enabled, { bufnr = 0 })
-                      vim.notify(string.format("Buffer Diagnostics %s", bool2str(is_enabled), "info"))
+                      vim.notify(string.format("Buffer Diagnostics %s", bool2str(is_enabled)), vim.log.levels.INFO)
                     end'';
                   options = {
                     desc = "Buffer Diagnostics toggle";
@@ -261,7 +275,7 @@ in
                     function ()
                       local is_enabled = not vim.diagnostic.is_enabled()
                       vim.diagnostic.enable(is_enabled)
-                      vim.notify(string.format("Global Diagnostics %s", bool2str(is_enabled), "info"))
+                      vim.notify(string.format("Global Diagnostics %s", bool2str(is_enabled)), vim.log.levels.INFO)
                     end'';
                   options = {
                     desc = "Global Diagnostics toggle";
@@ -273,7 +287,7 @@ in
                     function ()
                       vim.wo.spell = not vim.wo.spell
                       vim.g.spell_enabled = vim.wo.spell
-                      vim.notify(string.format("Spell %s", bool2str(vim.g.spell_enabled), "info"))
+                      vim.notify(string.format("Spell %s", bool2str(vim.g.spell_enabled)), vim.log.levels.INFO)
                     end'';
                   options = {
                     desc = "Spell toggle";
@@ -284,7 +298,7 @@ in
                   action.__raw = ''
                     function ()
                       vim.wo.wrap = not vim.wo.wrap
-                      vim.notify(string.format("Wrap %s", bool2str(vim.wo.wrap), "info"))
+                      vim.notify(string.format("Wrap %s", bool2str(vim.wo.wrap)), vim.log.levels.INFO)
                     end'';
                   options = {
                     desc = "Word Wrap toggle";
@@ -296,7 +310,7 @@ in
                       local curr_foldcolumn = vim.wo.foldcolumn
                       if curr_foldcolumn ~= "0" then vim.g.last_active_foldcolumn = curr_foldcolumn end
                       vim.wo.foldcolumn = curr_foldcolumn == "0" and (vim.g.last_active_foldcolumn or "1") or "0"
-                      vim.notify(string.format("Fold Column %s", bool2str(vim.wo.foldcolumn ~= "0"), "info"))
+                      vim.notify(string.format("Fold Column %s", bool2str(vim.wo.foldcolumn ~= "0")), vim.log.levels.INFO)
                     end'';
                   options = {
                     desc = "Fold Column toggle";
@@ -320,7 +334,7 @@ in
                         vim.cmd('set nolist')
                       end
                       vim.g.whitespace_character_enabled = not vim.g.whitespace_character_enabled
-                      vim.notify(string.format("Showing white space characters %s", bool2str(vim.g.whitespace_character_enabled), "info"))
+                      vim.notify(string.format("Showing white space characters %s", bool2str(vim.g.whitespace_character_enabled)), vim.log.levels.INFO)
                     end'';
                   options = {
                     desc = "White space character toggle";
@@ -334,7 +348,7 @@ in
                 action.__raw = ''
                   function ()
                     vim.cmd('FormatToggle!')
-                    vim.notify(string.format("Buffer Autoformatting %s", bool2str(not vim.b[0].disable_autoformat), "info"))
+                    vim.notify(string.format("Buffer Autoformatting %s", bool2str(not vim.b[0].disable_autoformat)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Buffer Autoformatting toggle";
@@ -345,7 +359,7 @@ in
                 action.__raw = ''
                   function ()
                     vim.cmd('FormatToggle')
-                    vim.notify(string.format("Global Autoformatting %s", bool2str(not vim.g.disable_autoformat), "info"))
+                    vim.notify(string.format("Global Autoformatting %s", bool2str(not vim.g.disable_autoformat)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Global Autoformatting toggle";
@@ -357,7 +371,7 @@ in
                   function ()
                     local is_enabled = not vim.lsp.document_color.is_enabled({ bufnr = 0 })
                     vim.lsp.document_color.enable(is_enabled, { bufnr = 0 })
-                    vim.notify(string.format("Document Colors %s", bool2str(is_enabled), "info"))
+                    vim.notify(string.format("Document Colors %s", bool2str(is_enabled)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Document Colors toggle";
@@ -369,7 +383,7 @@ in
                   function ()
                     local is_enabled = not vim.lsp.codelens.is_enabled({ bufnr = 0 })
                     vim.lsp.codelens.enable(is_enabled, { bufnr = 0 })
-                    vim.notify(string.format("Code Lens %s", bool2str(is_enabled), "info"))
+                    vim.notify(string.format("Code Lens %s", bool2str(is_enabled)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Code Lens toggle";
@@ -384,7 +398,7 @@ in
                     vim.diagnostic.config({
                       virtual_lines = is_enabled and { current_line = true } or false,
                     })
-                    vim.notify(string.format("Diagnostic Virtual Lines %s", bool2str(is_enabled), "info"))
+                    vim.notify(string.format("Diagnostic Virtual Lines %s", bool2str(is_enabled)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Diagnostic Virtual Lines toggle";
@@ -396,7 +410,7 @@ in
                   function ()
                     local is_enabled = not (vim.diagnostic.config().update_in_insert == true)
                     vim.diagnostic.config({ update_in_insert = is_enabled })
-                    vim.notify(string.format("Diagnostics In Insert %s", bool2str(is_enabled), "info"))
+                    vim.notify(string.format("Diagnostics In Insert %s", bool2str(is_enabled)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Diagnostics In Insert toggle";
@@ -408,7 +422,7 @@ in
                   function ()
                     local is_enabled = not vim.lsp.semantic_tokens.is_enabled({ bufnr = 0 })
                     vim.lsp.semantic_tokens.enable(is_enabled, { bufnr = 0 })
-                    vim.notify(string.format("Semantic Tokens %s", bool2str(is_enabled), "info"))
+                    vim.notify(string.format("Semantic Tokens %s", bool2str(is_enabled)), vim.log.levels.INFO)
                   end'';
                 options = {
                   desc = "Semantic Tokens toggle";
@@ -452,10 +466,7 @@ in
               };
             })
             // (lib.optionalAttrs
-              (
-                !config.plugins.snacks.enable
-                || (config.plugins.snacks.enable && config.plugins.snacks.settings.bufdelete.enabled)
-              )
+              (!(config.plugins.snacks.enable && (config.plugins.snacks.settings.bufdelete.enabled or false)))
               {
                 "<leader>bC" = {
                   action = "<cmd>%bd!<CR>";

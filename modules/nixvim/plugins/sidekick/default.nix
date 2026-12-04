@@ -180,10 +180,30 @@
     keymaps =
       (lib.optionals (!config.plugins.blink-cmp.enable && config.plugins.sidekick.enable) [
         {
-          mode = [
-            "n"
-            "i"
-          ];
+          mode = "n";
+          key = "<Tab>";
+          action.__raw = ''
+            function()
+              -- if there is a next edit, jump to it, otherwise apply it if any
+              if require("sidekick").nes_jump_or_apply() then
+                return
+              end
+              ${lib.optionalString config.plugins.copilot-lsp.enable ''
+                if vim.b[vim.api.nvim_get_current_buf()].nes_state then
+                  require("copilot-lsp.nes").apply_pending_nes()
+                  require("copilot-lsp.nes").walk_cursor_end_edit()
+                  return
+                end
+              ''}
+              vim.cmd.bnext()
+            end
+          '';
+          options = {
+            desc = "Goto/Apply Next Edit Suggestion or Next Buffer";
+          };
+        }
+        {
+          mode = "i";
           key = "<Tab>";
           action.__raw = ''
             function()
@@ -210,20 +230,18 @@
                 return
               end
               -- Try copilot-lsp NES if available
-              ${lib.optionalString config.plugins.copilot-lua.enable ''
+              ${lib.optionalString config.plugins.copilot-lsp.enable ''
                 if vim.b[vim.api.nvim_get_current_buf()].nes_state then
                   require("copilot-lsp.nes").apply_pending_nes()
                   require("copilot-lsp.nes").walk_cursor_end_edit()
                   return
                 end
               ''}
-              -- fallback to normal tab
-              return "<Tab>"
+              vim.cmd.bnext()
             end
           '';
           options = {
-            expr = true;
-            desc = "Goto/Apply Next Edit Suggestion";
+            desc = "Goto/Apply Next Edit Suggestion or Next Buffer";
           };
         }
       ])

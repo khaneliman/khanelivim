@@ -257,10 +257,6 @@ in
           __unkeyed-1 = "<leader>jb";
           group = "Bookmark";
         }
-        {
-          __unkeyed-1 = "<leader>jp";
-          group = "Picker";
-        }
       ]
       ++ lib.optionals config.plugins.multicursor.enable [
         {

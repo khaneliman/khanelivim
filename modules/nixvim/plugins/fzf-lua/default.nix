@@ -32,8 +32,7 @@
 
       lazyLoad.settings.cmd = [
         "FzfLua"
-      ]
-      ++ lib.optionals config.plugins.noice.enable [ "Noice fzf" ];
+      ];
 
       settings = {
         oldfiles = {
@@ -127,14 +126,6 @@
       action = "<cmd>FzfLua live_grep<CR>";
       options = {
         desc = "Live grep";
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>gs";
-      action = "<cmd>FzfLua git_status<CR>";
-      options = {
-        desc = "Find git status";
       };
     }
     {

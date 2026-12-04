@@ -6,7 +6,7 @@
       # Exchange text regions
       # - Use `<C-c>` to stop exchanging after the first step.
       exchange = {
-        prefix = "gx";
+        prefix = "gX";
       };
 
       # Multiply (duplicate) text
@@ -21,14 +21,14 @@
 
       # Sort text
       sort = {
-        prefix = "gs";
+        prefix = "go";
       };
     };
   };
 
   plugins.which-key.settings.spec = lib.mkIf config.plugins.mini-operators.enable [
     {
-      __unkeyed-1 = "gx";
+      __unkeyed-1 = "gX";
       group = "Exchange";
       icon = "󰁍 ";
     }
@@ -43,7 +43,7 @@
       icon = " ";
     }
     {
-      __unkeyed-1 = "gs";
+      __unkeyed-1 = "go";
       group = "Sort";
       icon = "󰒺 ";
     }

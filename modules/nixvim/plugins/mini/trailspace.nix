@@ -4,10 +4,17 @@
     enable = true;
   };
 
+  plugins.which-key.settings.spec = lib.optionals config.plugins.mini-trailspace.enable [
+    {
+      __unkeyed-1 = "<leader>lw";
+      group = "Whitespace";
+    }
+  ];
+
   keymaps = lib.mkIf config.plugins.mini-trailspace.enable [
     {
       mode = "n";
-      key = "<leader>lw";
+      key = "<leader>lwt";
       action.__raw = "MiniTrailspace.trim";
       options = {
         desc = "Trim trailing whitespace";
