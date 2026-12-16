@@ -4,6 +4,15 @@
   pkgs,
   ...
 }:
+let
+  webServerCommand =
+    server: name: arg:
+    let
+      package = config.lsp.servers.${server}.package;
+      command = if package == null then name else lib.getExe' package name;
+    in
+    lib.nixvim.mkRaw ''require("khanelivim.web_tools").server_cmd("${command}", "${arg}")'';
+in
 {
   imports = [
     # keep-sorted start
@@ -69,16 +78,20 @@
       bashls.enable = true;
       biome = {
         enable = true;
-        config.filetypes = [
-          "javascript"
-          "javascriptreact"
-          "typescript"
-          "typescriptreact"
-          "json"
-          "jsonc"
-          "css"
-          "html"
-        ];
+        config = {
+          cmd = webServerCommand "biome" "biome" "lsp-proxy";
+          root_dir.__raw = ''require("khanelivim.web_tools").server_root("biome")'';
+          filetypes = [
+            "javascript"
+            "javascriptreact"
+            "typescript"
+            "typescriptreact"
+            "json"
+            "jsonc"
+            "css"
+            "html"
+          ];
+        };
       };
       cmake.enable = true;
       copilot.enable =
@@ -88,13 +101,17 @@
       docker_language_server.enable = lib.elem "docker-language-server" config.khanelivim.lsp.docker;
       eslint = {
         enable = true;
-        config.settings = {
-          # Keep formatting with conform/prettier/biome and let ESLint focus on
-          # diagnostics and fix/code-action workflows.
-          format = false;
-          # Upstream can resolve a workspace-local ESLint install on its own,
-          # but Nix-managed projects need an explicit global fallback.
-          nodePath = "${pkgs.eslint}/lib/node_modules";
+        config = {
+          cmd = webServerCommand "eslint" "vscode-eslint-language-server" "--stdio";
+          root_dir.__raw = ''require("khanelivim.web_tools").server_root("eslint")'';
+          settings = {
+            # Keep formatting with conform/prettier/biome and let ESLint focus on
+            # diagnostics and fix/code-action workflows.
+            format = false;
+            # Upstream can resolve a workspace-local ESLint install on its own,
+            # but Nix-managed projects need an explicit global fallback.
+            nodePath = "${pkgs.eslint}/lib/node_modules";
+          };
         };
       };
       emmylua_ls.enable = config.khanelivim.lsp.lua == "emmylua-ls";
@@ -156,8 +173,7 @@
             (lib.getExe pkgs.stylelint-lsp)
             "--stdio"
           ];
-          # Rely on upstream stylelint root detection, but avoid attaching when
-          # no stylelint workspace exists.
+          root_dir.__raw = ''require("khanelivim.web_tools").server_root("stylelint")'';
           workspace_required = true;
         };
       };
@@ -235,11 +251,8 @@
           if not client then return end
           local web_tools = require("khanelivim.web_tools")
           local filetype = vim.bo[args.buf].filetype
-          local is_web_or_json = web_tools.is_web_filetype(filetype)
-            or filetype == "json"
-            or filetype == "jsonc"
 
-          if is_web_or_json then
+          if web_tools.is_web_or_json(filetype) then
             local diagnostics_owner = web_tools.preferred_diagnostics_owner(args.buf)
 
             if client.name == "eslint" and diagnostics_owner == "biome" then

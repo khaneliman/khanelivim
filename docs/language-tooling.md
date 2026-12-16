@@ -42,12 +42,18 @@ language-specific power features easy to reach.
 
 ## Workspace Tool Ownership
 
-Web tooling is workspace-aware:
+Web tooling looks for configuration and local executables up to the nearest Git
+root, including worktrees. Changes to a saved `package.json` are picked up on
+the next lookup. In Git projects, formatting uses the Prettier CLI rather than
+`prettierd`: even a project-local daemon can load a parent project's Prettier
+library with configuration lookup disabled.
 
-- Formatting owner:
+- Formatting for JS/TS, HTML and CSS:
   - `biome.json` / `biome.jsonc` -> Biome
   - Prettier config / `package.json#prettier` -> Prettier
-  - otherwise -> fallback order, currently `biome` then `prettierd` for JS/TS
+  - otherwise -> Biome then Prettier for JS/TS, Prettier for HTML, Stylelint for
+    CSS
+- JSON and JSONC try Prettier first, even when Biome owns diagnostics.
 - Diagnostics owner:
   - Biome config -> Biome
   - ESLint config / `package.json#eslintConfig` -> ESLint

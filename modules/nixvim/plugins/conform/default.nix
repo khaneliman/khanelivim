@@ -31,21 +31,23 @@
       '';
       luaConfig.post = ''
         local conform = require("conform")
-        local function dynamic_web_formatters(filetype)
-          return function(bufnr)
-            local preferred = web_tools.preferred_formatters(bufnr, filetype)
-            return preferred and preferred.formatters or nil
+        for _, ft in ipairs({
+          "javascript", "javascriptreact", "typescript", "typescriptreact", "html", "css", "scss", "sass",
+        }) do
+          conform.formatters_by_ft[ft] = function(bufnr)
+            return web_tools.preferred_formatters(bufnr, ft).formatters
           end
         end
 
-        conform.formatters_by_ft.javascript = dynamic_web_formatters("javascript")
-        conform.formatters_by_ft.javascriptreact = dynamic_web_formatters("javascriptreact")
-        conform.formatters_by_ft.typescript = dynamic_web_formatters("typescript")
-        conform.formatters_by_ft.typescriptreact = dynamic_web_formatters("typescriptreact")
-        conform.formatters_by_ft.html = dynamic_web_formatters("html")
-        conform.formatters_by_ft.css = dynamic_web_formatters("css")
-        conform.formatters_by_ft.scss = dynamic_web_formatters("scss")
-        conform.formatters_by_ft.sass = dynamic_web_formatters("sass")
+        -- JSON keeps its own fallback order regardless of the web diagnostics owner.
+        for _, ft in ipairs({ "json", "jsonc" }) do
+          local defaults = conform.formatters_by_ft[ft]
+          if type(defaults) == "table" and defaults[1] == "prettierd" then
+            conform.formatters_by_ft[ft] = function(bufnr)
+              return vim.tbl_extend("force", defaults, { web_tools.prettier(bufnr) })
+            end
+          end
+        end
       '';
 
       settings = {
@@ -146,7 +148,7 @@
             timeout_ms = 2000;
             stop_after_first = true;
           };
-          html = [ "prettierd" ];
+          html = [ "prettier" ];
           http = [ "kulala-fmt" ];
           kdl = [ "kdlfmt" ];
           lua = [ "stylua" ];
@@ -192,11 +194,26 @@
           ];
         };
 
-        formatters = {
-          csharpier = {
-            command = lib.getExe pkgs.csharpier;
+        formatters =
+          let
+            webFormatter =
+              name: emptyConfig:
+              let
+                install = config.plugins.conform-nvim.autoInstall;
+                package = install.overrides.${name} or pkgs.${name};
+                command = if install.enable && package != null then lib.getExe' package name else name;
+              in
+              lib.nixvim.mkRaw ''web_tools.formatter("${command}", ${lib.nixvim.toLuaObject emptyConfig})'';
+          in
+          {
+            biome = webFormatter "biome" (builtins.toFile "biome.json" "{}");
+            csharpier = {
+              command = lib.getExe pkgs.csharpier;
+            };
+            prettier = webFormatter "prettier" (builtins.toFile "prettier.json" "{}");
+            prettierd = webFormatter "prettierd" null;
+            stylelint = webFormatter "stylelint" (builtins.toFile "stylelint.json" ''{"rules":{}}'');
           };
-        };
       };
     };
   };
