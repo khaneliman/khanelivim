@@ -133,39 +133,9 @@
           }
           {
             mode = "n";
-            key = "<leader>ueo";
-            action.__raw = ''
-              function()
-                local curr_foldcolumn = vim.wo.foldcolumn
-                if curr_foldcolumn ~= "0" then vim.g.last_active_foldcolumn = curr_foldcolumn end
-                vim.wo.foldcolumn = curr_foldcolumn == "0" and (vim.g.last_active_foldcolumn or "1") or "0"
-                vim.notify(string.format("Fold Column %s", bool2str(vim.wo.foldcolumn ~= "0")), vim.log.levels.INFO)
-              end
-            '';
-            options.desc = "Toggle Fold Column";
-          }
-          {
-            mode = "n";
             key = "<leader>uet";
             action = "<cmd>TabsToggle<CR>";
             options.desc = "Toggle Tabs/Spaces";
-          }
-          {
-            mode = "n";
-            key = "<leader>ueW";
-            action.__raw = ''
-              function()
-                if (not vim.g.whitespace_character_enabled) then
-                  vim.cmd('set listchars=eol:¬,tab:>→,trail:~,extends:>,precedes:<,space:·')
-                  vim.cmd('set list')
-                else
-                  vim.cmd('set nolist')
-                end
-                vim.g.whitespace_character_enabled = not vim.g.whitespace_character_enabled
-                vim.notify(string.format("Showing white space characters %s", bool2str(vim.g.whitespace_character_enabled)), vim.log.levels.INFO)
-              end
-            '';
-            options.desc = "Toggle Whitespace Characters";
           }
           {
             mode = "n";

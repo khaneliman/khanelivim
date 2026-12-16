@@ -304,18 +304,6 @@ in
                     desc = "Word Wrap toggle";
                   };
                 };
-                "<leader>ueo" = {
-                  action.__raw = ''
-                    function ()
-                      local curr_foldcolumn = vim.wo.foldcolumn
-                      if curr_foldcolumn ~= "0" then vim.g.last_active_foldcolumn = curr_foldcolumn end
-                      vim.wo.foldcolumn = curr_foldcolumn == "0" and (vim.g.last_active_foldcolumn or "1") or "0"
-                      vim.notify(string.format("Fold Column %s", bool2str(vim.wo.foldcolumn ~= "0")), vim.log.levels.INFO)
-                    end'';
-                  options = {
-                    desc = "Fold Column toggle";
-                  };
-                };
 
                 "<leader>uet" = {
                   action = "<cmd>TabsToggle<CR>";
@@ -323,26 +311,38 @@ in
                     desc = "Toggle tabs/spaces";
                   };
                 };
-
-                "<leader>ueW" = {
-                  action.__raw = ''
-                    function ()
-                      if (not vim.g.whitespace_character_enabled) then
-                        vim.cmd('set listchars=eol:¬,tab:>→,trail:~,extends:>,precedes:<,space:·')
-                        vim.cmd('set list')
-                      else
-                        vim.cmd('set nolist')
-                      end
-                      vim.g.whitespace_character_enabled = not vim.g.whitespace_character_enabled
-                      vim.notify(string.format("Showing white space characters %s", bool2str(vim.g.whitespace_character_enabled)), vim.log.levels.INFO)
-                    end'';
-                  options = {
-                    desc = "White space character toggle";
-                  };
-                };
               }
             )
             // {
+              "<leader>ueo" = {
+                action.__raw = ''
+                  function ()
+                    -- Neovim restores window-local options separately for every buffer.
+                    local saved = "khanelivim_foldcolumn_" .. vim.api.nvim_get_current_buf()
+                    if vim.wo.foldcolumn == "0" then
+                      vim.opt_local.foldcolumn = vim.w[saved] or "1"
+                      vim.w[saved] = nil
+                    else
+                      vim.w[saved] = vim.wo.foldcolumn
+                      vim.opt_local.foldcolumn = "0"
+                    end
+                    vim.notify(string.format("Fold Column %s", bool2str(vim.wo.foldcolumn ~= "0")), vim.log.levels.INFO)
+                  end'';
+                options.desc = "Toggle Fold Column";
+              };
+
+              "<leader>ueW" = {
+                action.__raw = ''
+                  function ()
+                    if not vim.wo.list then
+                      vim.cmd('setlocal listchars=eol:¬,tab:>→,trail:~,extends:>,precedes:<,space:·')
+                    end
+                    vim.cmd("setlocal list!")
+                    vim.notify(string.format("Showing white space characters %s", bool2str(vim.wo.list)), vim.log.levels.INFO)
+                  end'';
+                options.desc = "Toggle Whitespace Characters";
+              };
+
               # Autoformat toggles (no snacks equivalent, always available)
               "<leader>uef" = {
                 action.__raw = ''
