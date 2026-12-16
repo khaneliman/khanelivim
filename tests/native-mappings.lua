@@ -6,7 +6,16 @@ local function run()
 		assert(vim.deep_equal(a, b), label .. ": " .. vim.inspect(a))
 		count = count + 1
 	end
+	local profile = vim.env.CHECK_PROFILE
 	local snacks = vim.env.CHECK_SNACKS == "1"
+	if profile then
+		eq(vim.fn.exists(":ProfilerExportJson") == 2, profile ~= "minimal", profile .. " profiler")
+		eq(vim.fn.exists(":ConformInfo") == 2, snacks, profile .. " Conform")
+		if snacks then
+			eq(vim.fn.maparg(" hr", "n") ~= "", profile ~= "standard", profile .. " HTTP client")
+			eq(vim.fn.maparg(" uxa", "n") ~= "", profile ~= "debug", profile .. " Faster")
+		end
+	end
 	local function feed(keys)
 		vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
 	end

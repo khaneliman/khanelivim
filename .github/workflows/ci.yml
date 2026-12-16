@@ -43,6 +43,17 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
       - name: Build default package
         run: nix build -L --accept-flake-config .#default
+      - name: Test built editor profiles
+        if: runner.os == 'Linux'
+        run: |
+          tests/run.sh standard ./result
+          tests/run.sh minimal
+          tests/run.sh basic
+      - name: Exercise deferred profiling in a terminal
+        if: runner.os == 'Linux'
+        run: |
+          script -qec 'nix run --accept-flake-config .#profile -- -i --profile standard --event lazy --iterations 1 --output .planning/profile' /dev/null
+          jq -e '.event == "deferred" and .endpoint == "DeferredUIEnter" and .startup_time_ms > 0' .planning/profile/profile-standard-*.json
       # Nothing else builds the docs, so without this step they never reach
       # Cachix and every reader has to build them against the default package.
       - name: Build docs
@@ -96,6 +107,12 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
       - name: Run flake check
         run: nix flake check -L --accept-flake-config --option allow-import-from-derivation false
+      - name: Test plugin generation and documentation tools
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python3 -m unittest discover -s flake/dev -p 'test_*.py'
+          python3 -m unittest discover -s docs/scripts -p 'test_*.py'
   ci-success:
     name: CI success
     needs: [build, flake-check]
