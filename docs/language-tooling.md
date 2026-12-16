@@ -20,6 +20,9 @@ Common actions live under `<leader>l`:
 - `<leader>lq`, `<leader>le`, `<leader>lE`, `<leader>lW`, and `<leader>lQ`
   surface diagnostics in loclists, quickfix, or workspace requests
 
+On server attachment, `<leader>lr` follows the active `grn` symbol rename
+mapping. It does not rename the file (`<leader>lR` where available).
+
 Neovim's built-in motions are still available too, such as `gd`, `grr`, `gri`,
 `K`, and `gx`.
 

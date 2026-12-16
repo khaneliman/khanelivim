@@ -506,6 +506,15 @@ in
   ];
 
   keymapsOnEvents.LspAttach = [
+    {
+      key = "<leader>lr";
+      mode = "n";
+      action = "grn";
+      options = {
+        remap = true;
+        desc = "Rename Symbol";
+      };
+    }
     (lib.mkIf (!config.plugins.conform-nvim.enable) {
       action.__raw = "vim.lsp.buf.format";
       mode = "v";
@@ -792,10 +801,6 @@ in
       {
         __unkeyed-1 = "<leader>li";
         desc = "Implementation";
-      }
-      {
-        __unkeyed-1 = "<leader>lr";
-        desc = "Rename";
       }
       {
         __unkeyed-1 = "<leader>ls";
