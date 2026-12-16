@@ -11,12 +11,7 @@
       # See: https://github.com/stevearc/conform.nvim
       enable = lib.mkDefault true;
 
-      autoInstall = {
-        enable = lib.mkDefault true;
-        overrides = {
-          swift_format = lib.mkIf pkgs.stdenv.hostPlatform.isLinux null;
-        };
-      };
+      autoInstall.enable = lib.mkDefault true;
 
       lazyLoad.settings = {
         cmd = [
@@ -31,6 +26,9 @@
       '';
       luaConfig.post = ''
         local conform = require("conform")
+        -- An empty formatter list still lets squeeze_blanks rewrite Swift string literals.
+        conform.formatters_by_ft.swift = conform.formatters_by_ft.swift or { lsp_format = "fallback" }
+
         for _, ft in ipairs({
           "javascript", "javascriptreact", "typescript", "typescriptreact", "html", "css", "scss", "sass",
         }) do
@@ -128,7 +126,7 @@
             "shfmt"
           ];
           sql = [ "sqlfluff" ];
-          swift = [ "swift_format" ];
+          swift = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin [ "swift_format" ];
           terraform = [ "terraform_fmt" ];
           toml = [ "taplo" ];
           typescript = {

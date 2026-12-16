@@ -15,8 +15,8 @@
         enable = lib.mkDefault true;
 
         overrides = {
+          cmake_lint = pkgs.cmake-format;
           xmllint = pkgs.libxml2;
-          swiftlint = lib.mkIf pkgs.stdenv.hostPlatform.isLinux null;
         };
       };
 
@@ -45,7 +45,7 @@
       lintersByFt = {
         bash = [ "shellcheck" ];
         c = lib.mkIf (!config.lsp.servers.clangd.enable) [ "clangtidy" ];
-        cmake = [ "cmakelint" ];
+        cmake = [ "cmake_lint" ];
         cpp = lib.mkIf (!config.lsp.servers.clangd.enable) [ "clangtidy" ];
         # TODO:
         # cs = [ "sonarlint" ];
@@ -74,7 +74,7 @@
         python = lib.mkIf (!config.lsp.servers.ruff.enable) [ "ruff" ];
         sh = [ "shellcheck" ];
         sql = [ "sqlfluff" ];
-        swift = [ "swiftlint" ];
+        swift = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin [ "swiftlint" ];
         typescript = lib.mkIf (!config.lsp.servers.biome.enable) [ "biomejs" ];
         typescriptreact = lib.mkIf (!config.lsp.servers.biome.enable) [ "biomejs" ];
         xml = [ "xmllint" ];
