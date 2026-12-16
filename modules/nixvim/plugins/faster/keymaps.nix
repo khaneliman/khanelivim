@@ -1,68 +1,35 @@
-{
-  config,
-  lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  # Helper to create toggle keymaps for faster features
-  mkFasterToggle = feature: key: desc: {
+  toggle = feature: key: desc: {
     mode = "n";
-    inherit key;
-    action.__raw = ''
-      function()
-        local enabled_var = "faster_${lib.toLower feature}_enabled"
-        if vim.g[enabled_var] == false then
-          vim.cmd('FasterEnable${feature}')
-          vim.g[enabled_var] = true
-        else
-          vim.cmd('FasterDisable${feature}')
-          vim.g[enabled_var] = false
-        end
-        vim.notify(string.format("Faster ${desc} %s", bool2str(vim.g[enabled_var])), vim.log.levels.INFO)
-      end
-    '';
-    options = {
-      desc = "Toggle ${desc}";
-    };
+    key = "<leader>ux${key}";
+    action.__raw = ''function() require("khanelivim.faster").toggle("${feature}") end'';
+    options.desc = "Toggle ${desc}";
   };
 in
 {
-  keymaps =
-    lib.optionals config.plugins.faster.enable [
-      # Global toggles
-      (mkFasterToggle "AllFeatures" "<leader>uxa" "All Features")
-      (mkFasterToggle "Bigfile" "<leader>uxb" "Bigfile Behavior")
-      (mkFasterToggle "Fastmacro" "<leader>uxm" "Fastmacro Behavior")
-
-      # Core feature toggles (always available with faster)
-      (mkFasterToggle "Lsp" "<leader>uxl" "LSP")
-      (mkFasterToggle "Treesitter" "<leader>uxt" "Treesitter")
-      (mkFasterToggle "Syntax" "<leader>uxs" "Syntax")
-      (mkFasterToggle "Matchparen" "<leader>uxp" "Matchparen")
-      (mkFasterToggle "Vimopts" "<leader>uxy" "Vimopts")
-      (mkFasterToggle "Filetype" "<leader>uxv" "Filetype")
+  keymaps = lib.optionals config.plugins.faster.enable (
+    [
+      (toggle "features" "a" "Active Features Until Leaving Buffer")
+      (toggle "bigfile" "b" "Bigfile Behavior")
+      (toggle "fastmacro" "m" "Fastmacro Behavior")
+      (toggle "lsp" "l" "LSP")
+      (toggle "treesitter" "t" "Treesitter")
+      (toggle "syntax" "s" "Syntax")
+      (toggle "matchparen" "p" "Matchparen")
+      (toggle "vimopts" "y" "Display Options")
+      (toggle "filetype" "v" "Filetype")
     ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.noice.enable) [
-      (mkFasterToggle "Noice" "<leader>uxn" "Noice")
-    ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.lualine.enable) [
-      (mkFasterToggle "Lualine" "<leader>uxu" "Lualine")
-    ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.bufferline.enable) [
-      (mkFasterToggle "Bufferline" "<leader>uxo" "Bufferline")
-    ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.gitsigns.enable) [
-      (mkFasterToggle "Gitsigns" "<leader>uxg" "Gitsigns")
-    ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.mini-indentscope.enable) [
-      (mkFasterToggle "MiniIndentscope" "<leader>uxI" "Mini Indentscope")
-    ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.blink-indent.enable) [
-      (mkFasterToggle "BlinkIndent" "<leader>uxd" "Blink Indent")
-    ]
-    ++ lib.optionals (config.plugins.faster.enable && config.plugins.snacks.enable) [
-      (mkFasterToggle "Snacks" "<leader>uxk" "Snacks")
-    ];
+    ++ lib.optional config.plugins.noice.enable (toggle "noice" "n" "Noice")
+    ++ lib.optional config.plugins.lualine.enable (toggle "lualine" "u" "Lualine")
+    ++ lib.optional config.plugins.bufferline.enable (toggle "bufferline" "o" "Bufferline")
+    ++ lib.optional config.plugins.gitsigns.enable (toggle "gitsigns" "g" "Gitsigns")
+    ++ lib.optional config.plugins.mini-indentscope.enable (
+      toggle "mini_indentscope" "I" "Mini Indentscope"
+    )
+    ++ lib.optional config.plugins.blink-indent.enable (toggle "blink_indent" "d" "Blink Indent")
+    ++ lib.optional config.plugins.snacks.enable (toggle "snacks" "k" "Snacks Scroll")
+  );
 
   plugins.which-key.settings.spec = lib.mkIf config.plugins.faster.enable [
     {

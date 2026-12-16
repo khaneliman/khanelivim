@@ -54,6 +54,17 @@ on the Snacks dashboard. Local commit completion, Git tools and the URL opener
 (`snacks-gitbrowse`) remain available. When enabled, dashboard notifications use
 the packaged GitHub CLI without extensions.
 
+In `standard` and `full`, Faster limits work in large files and files with long
+lines without changing the rest of the editor. `Space uxa` pauses active
+features until you press it again or leave the buffer or window. It leaves the
+filetype alone so restoring it cannot restart a language server you disabled.
+Use `Space uxl` to detach and reattach clients in one buffer, or `Space uxv` to
+toggle its filetype. While Faster has cleared the filetype, saves skip automatic
+formatting rather than falling back to generic whitespace cleanup. `Space uxy`
+changes display options, not undo history or swap files. Set
+`khanelivim.performance.optimizer = null;` or use an empty list to disable both
+large-file plugins.
+
 ## 2. Override `plugins.*` When The Public Surface Is Too Coarse
 
 Drop to plugin-specific settings when the feature already exists in the plugin,

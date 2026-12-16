@@ -14,6 +14,9 @@ function M.skip_reason(bufnr)
 	if vim.b[bufnr].disable_autoformat then
 		return "disabled for this buffer"
 	end
+	if vim.bo[bufnr].filetype == "" and vim.b[bufnr].faster_filetype then
+		return "filetype suspended by Faster"
+	end
 	local path = vim.api.nvim_buf_get_name(bufnr)
 	for _, dir in ipairs({ "node_modules", ".direnv" }) do
 		if path:find("/" .. dir .. "/", 1, true) then

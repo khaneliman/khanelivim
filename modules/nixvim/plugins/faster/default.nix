@@ -3,11 +3,21 @@
   lib,
   ...
 }:
+let
+  fileRule = name: {
+    stop.__raw = ''function() require("khanelivim.faster").stop_rule("${name}") end'';
+    features_disabled = [ "file_limits" ];
+  };
+in
 {
   imports = [
     ./features.nix
     ./keymaps.nix
   ];
+
+  extraFiles."lua/khanelivim/faster.lua" = lib.mkIf config.plugins.faster.enable {
+    source = ../../lua/khanelivim/faster.lua;
+  };
 
   plugins = {
     faster = {
@@ -22,23 +32,15 @@
       };
 
       settings = {
+        # Both rules own the same buffer-local restrictions, not the global UI.
+        features.file_limits = {
+          on = true;
+          disable.__raw = ''require("khanelivim.faster").limit_buffer'';
+        };
+
         behaviours = {
-          bigfile = {
+          bigfile = fileRule "bigfile" // {
             on = true;
-            features_disabled = [
-              "filetype"
-              "lsp"
-              "matchparen"
-              "syntax"
-              "treesitter"
-              "vimopts"
-            ]
-            ++ lib.optionals config.plugins.bufferline.enable [ "bufferline" ]
-            ++ lib.optionals config.plugins.gitsigns.enable [ "gitsigns" ]
-            ++ lib.optionals config.plugins.mini-indentscope.enable [ "mini_indentscope" ]
-            ++ lib.optionals config.plugins.blink-indent.enable [ "blink_indent" ]
-            ++ lib.optionals config.plugins.noice.enable [ "noice" ]
-            ++ lib.optionals config.plugins.snacks.enable [ "snacks" ];
             filesize = 2;
             pattern = "*";
             extra_patterns = [
@@ -60,16 +62,10 @@
             ];
           };
 
-          bigfile_hugefiles = {
-            on = true;
-            features_disabled = [
-              "lualine"
-            ]
-            ++ lib.optionals config.plugins.bufferline.enable [ "bufferline" ]
-            ++ lib.optionals config.plugins.mini-indentscope.enable [ "mini_indentscope" ]
-            ++ lib.optionals config.plugins.blink-indent.enable [ "blink_indent" ]
-            ++ lib.optionals config.plugins.noice.enable [ "noice" ];
-          };
+          longline = fileRule "longline";
+          # Fastmacro already suppresses redraw and autocmds. Its cleanup
+          # unconditionally enables any listed UI, including a hidden status line.
+          fastmacro.features_disabled.__empty = null;
         };
       };
     };

@@ -69,7 +69,10 @@ When changing the repo itself:
 - use the generated init as the runtime source of truth when debugging behavior
 
 If you are debugging Neovim runtime behavior, inspect `nixvim-print-init` output
-rather than assuming a local ad-hoc config matches the built package.
+rather than assuming a local ad-hoc config matches the built package. Check
+empty collections in particular. Nixvim omits `[ ]` in plugin settings, which
+can leave a plugin's defaults active. For example, Faster needs
+`fastmacro.features_disabled.__empty = null;` to emit an explicit Lua `{}`.
 
 ## Docs
 
