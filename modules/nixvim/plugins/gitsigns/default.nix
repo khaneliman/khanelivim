@@ -99,8 +99,20 @@
         key = "<leader>gU";
         action.__raw = ''
           function()
-            local file = vim.fn.expand('%')
-            local output = vim.fn.system({ 'git', '--literal-pathspecs', 'restore', '--staged', '--', file })
+            local file = vim.api.nvim_buf_get_name(0)
+            -- Deleted directory buffers still end in "/"; Git would unstage the whole subtree.
+            if vim.bo.buftype ~= "" or vim.fn.isabsolutepath(file) == 0
+                or vim.fs.basename(file) == "" or vim.fn.isdirectory(file) == 1 then
+              vim.notify("No file to unstage", vim.log.levels.WARN, { title = "Gitsigns" })
+              return
+            end
+            -- git rm can remove the file's entire parent directory.
+            local dir = vim.iter(vim.fs.parents(file)):find(function(parent)
+              return vim.fn.isdirectory(parent) == 1
+            end)
+            local output = vim.fn.system({
+              'git', '-C', dir, '--literal-pathspecs', 'restore', '--staged', '--', file,
+            })
             if vim.v.shell_error ~= 0 then
               vim.notify(output, vim.log.levels.ERROR, { title = 'Gitsigns' })
               return
