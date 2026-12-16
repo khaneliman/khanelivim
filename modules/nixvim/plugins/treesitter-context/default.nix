@@ -9,6 +9,7 @@
       # nvim-treesitter-context documentation
       # See: https://github.com/nvim-treesitter/nvim-treesitter-context
       enable = lib.mkDefault config.plugins.treesitter.enable;
+      lazyLoad.settings.cmd = [ "TSContext" ];
       lazyLoad.settings.event = [
         "BufReadPost"
         "BufNewFile"
@@ -26,7 +27,7 @@
     {
       mode = "n";
       key = "<leader>utc";
-      action = "<cmd>TSContextToggle<cr>";
+      action = "<cmd>TSContext toggle<cr>";
       options = {
         desc = "Treesitter Context toggle";
       };

@@ -106,7 +106,13 @@ local function run()
 	eq(vim.api.nvim_buf_get_lines(0, 0, -1, false), { "a", "d", "b", "e", "f", "c" }, "move current selection up")
 	feed("<Esc>")
 	vim.cmd("bwipeout!")
-	if not snacks then
+	if snacks then
+		press(" utc")
+		local context = require("treesitter-context")
+		eq(context.enabled(), false, "disable Tree-sitter context")
+		press(" utc")
+		eq(context.enabled(), true, "restore Tree-sitter context")
+	else
 		local root = (vim.env.XDG_CACHE_HOME or (vim.fn.getcwd() .. "/.planning")) .. "/khanelivim-tests/native"
 		vim.fn.mkdir(root, "p")
 		local path = root .. "/trim.txt"
