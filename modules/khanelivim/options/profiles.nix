@@ -384,9 +384,11 @@ in
         overseer.settings.log_level = lib.mkForce (lib.nixvim.mkRaw "vim.log.levels.TRACE");
       };
 
-      extraConfigVim = ''
-        set verbose=9
-        set verbosefile=~/.cache/nvim/debug.log
+      extraConfigLuaPre = ''
+        local cache = vim.fn.stdpath("cache")
+        vim.fn.mkdir(cache, "p")
+        vim.o.verbosefile = cache .. "/debug.log"
+        vim.o.verbose = 9
       '';
 
       extraConfigLua = ''
@@ -395,7 +397,7 @@ in
 
         -- Notify when debug profile is active
         vim.notify("DEBUG profile active - all optimizations disabled", vim.log.levels.WARN)
-        vim.notify("Logs: ~/.cache/nvim/debug.log and ~/.local/state/nvim/lsp.log", vim.log.levels.INFO)
+        vim.notify("Logs: " .. vim.o.verbosefile .. " and " .. vim.lsp.log.get_filename(), vim.log.levels.INFO)
       '';
     })
   ];
