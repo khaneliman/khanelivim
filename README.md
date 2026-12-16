@@ -23,8 +23,8 @@ config per machine.
   Diffview, Git Conflict resolution, and worktree management.
 - **Debugging & Testing:** Complete debugging setup with DAP and Neotest for
   multiple languages.
-- **Consistent Environments:** Reproduce your Neovim setup on any system with
-  Nix installed.
+- **Consistent Environments:** Reproduce your Neovim setup on Linux (`x86_64`,
+  `aarch64`) and Apple silicon macOS (`aarch64`) with Nix.
 
 ## Prerequisites
 
