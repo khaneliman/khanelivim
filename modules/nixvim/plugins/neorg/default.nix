@@ -20,8 +20,13 @@
     }
     {
       event = "BufWritePre";
-      pattern = "*.norg";
-      command = "normal gg=G``zz";
+      callback.__raw = ''
+        function(args)
+          if require("khanelivim.autoformat").neorg_indent_on_save(args.buf) then
+            vim.cmd("normal! gg=G``zz")
+          end
+        end
+      '';
     }
   ];
 

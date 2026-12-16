@@ -122,6 +122,34 @@ local function check_lsp()
 	observer:stop(true)
 end
 
+local function check_neorg()
+	local original = { "* Heading", "        Paragraph" }
+	for _, case in ipairs({
+		{ "global", "FormatDisable" },
+		{ "buffer", "FormatDisable!" },
+		{ ".direnv/note" },
+		{ "node_modules/note" },
+		{ "enabled" },
+	}) do
+		local file = root .. "/" .. case[1] .. ".norg"
+		vim.fn.mkdir(vim.fs.dirname(file), "p")
+		vim.fn.writefile(original, file)
+		vim.cmd.edit(file)
+		table.insert(buffers, vim.api.nvim_get_current_buf())
+		if case[2] then
+			vim.cmd(case[2])
+		end
+		local on_save = require("khanelivim.tooling_info").describe(0).formatting.on_save
+		vim.cmd("silent write")
+		local enabled = case[1] == "enabled"
+		local expected = enabled and { "* Heading", "  Paragraph" } or original
+		assert(vim.deep_equal(vim.fn.readfile(file), expected), "unexpected Neorg indentation: " .. case[1])
+		assert((on_save:find("Neorg indent before save", 1, true) ~= nil) == enabled, on_save)
+		vim.cmd.FormatEnable()
+		vim.cmd("FormatEnable!")
+	end
+end
+
 local function check_conform()
 	require("lz.n").trigger_load("conform.nvim")
 	local conform = require("conform")
@@ -169,6 +197,7 @@ local function check_conform()
 		end),
 		"ordinary files must still format"
 	)
+	check_neorg()
 end
 
 local ok, err = xpcall(vim.fn.exists(":Conform") == 2 and check_conform or check_lsp, debug.traceback)

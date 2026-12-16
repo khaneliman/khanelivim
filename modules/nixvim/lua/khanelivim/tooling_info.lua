@@ -121,6 +121,9 @@ local function describe_formatters(bufnr, clients)
 		end
 		info.on_save = autoformat.skip_reason(bufnr) or actions
 	end
+	if autoformat.neorg_indent_on_save(bufnr) then
+		info.on_save = "Neorg indent before save; " .. info.on_save
+	end
 	return info
 end
 

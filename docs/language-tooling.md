@@ -34,7 +34,8 @@ next save, when it would run, and why a configured tool is unavailable.
 - `:FormatDisable`, `:FormatEnable` and `:FormatToggle` act globally. Add `!` to
   change only the current buffer. Either disable flag prevents automatic
   formatting. Manual formatting with `<leader>lf` remains available.
-- Khanelivim skips automatic formatting in `node_modules` and `.direnv`.
+- Khanelivim skips automatic formatting in `node_modules` and `.direnv`. The
+  same exclusions and disable flags also apply to Neorg's pre-save indentation.
 - Conform runs before writing. After a 500 ms timeout, it retries after the
   write and uses that timing for the filetype for the rest of the session.
 - In `minimal` and `basic`, Khanelivim trims trailing whitespace and asks

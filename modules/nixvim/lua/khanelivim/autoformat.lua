@@ -25,6 +25,12 @@ function M.skip_reason(bufnr)
 	end
 end
 
+function M.neorg_indent_on_save(bufnr)
+	return vim.endswith(vim.api.nvim_buf_get_name(bufnr), ".norg")
+		and vim.fn.exists(":Neorg") == 2
+		and not M.skip_reason(bufnr)
+end
+
 local format_method = "textDocument/formatting"
 
 -- Use lsp-format's per-filetype policy for both the save and its preview.
