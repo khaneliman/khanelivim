@@ -8,8 +8,14 @@
         || !lib.elem "trim_whitespace" config.plugins.conform-nvim.settings.formatters_by_ft."_"
       )
       {
-        event = "BufWrite";
-        command = "%s/\\s\\+$//e";
+        event = "BufWritePre";
+        callback.__raw = ''
+          function(args)
+            if not require("khanelivim.autoformat").skip_reason(args.buf) then
+              vim.cmd([[keepjumps keeppatterns %s/\s\+$//e]])
+            end
+          end
+        '';
       }
     )
 

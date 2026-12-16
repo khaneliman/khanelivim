@@ -25,6 +25,7 @@ in
   extraFiles = lib.mkMerge [
     (lib.listToAttrs (map mkRuntimeFiletype runtimeFiletypes))
     {
+      "lua/khanelivim/autoformat.lua".source = ./lua/khanelivim/autoformat.lua;
       "lua/khanelivim/tooling_info.lua".source = ./lua/khanelivim/tooling_info.lua;
       "lua/khanelivim/web_tools.lua".source = ./lua/khanelivim/web_tools.lua;
     }

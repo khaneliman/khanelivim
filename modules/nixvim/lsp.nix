@@ -722,7 +722,12 @@ in
   ];
 
   plugins = {
-    lsp-format.enable = !config.plugins.conform-nvim.enable && config.plugins.lspconfig.enable;
+    lsp-format = {
+      enable = !config.plugins.conform-nvim.enable && config.plugins.lspconfig.enable;
+      luaConfig.post = ''
+        require("khanelivim.autoformat").setup_lsp_format()
+      '';
+    };
     lsp-signature.enable =
       config.plugins.lspconfig.enable && config.khanelivim.ui.signatureHelp == "lsp-signature";
 

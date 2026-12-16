@@ -26,7 +26,7 @@
       };
 
       luaConfig.pre = ''
-        local slow_format_filetypes = {}
+        local autoformat = require("khanelivim.autoformat")
         local web_tools = require("khanelivim.web_tools")
       '';
       luaConfig.post = ''
@@ -55,46 +55,8 @@
           lsp_format = "fallback";
         };
 
-        format_on_save = /* Lua */ ''
-          function(bufnr)
-            if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
-              return
-            end
-
-             -- Disable autoformat for slow filetypes
-            if slow_format_filetypes[vim.bo[bufnr].filetype] then
-              return
-            end
-
-             -- Disable autoformat for files in a certain path
-            local bufname = vim.api.nvim_buf_get_name(bufnr)
-            if bufname:match("/node_modules/") or bufname:match("/.direnv/") then
-              return
-            end
-
-            local function on_format(err)
-              if err and err:match("timeout$") then
-                slow_format_filetypes[vim.bo[bufnr].filetype] = true
-              end
-            end
-
-            return { timeout_ms = 500, lsp_format = "fallback" }, on_format
-           end
-        '';
-
-        format_after_save = /* Lua */ ''
-          function(bufnr)
-            if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
-              return
-            end
-
-            if not slow_format_filetypes[vim.bo[bufnr].filetype] then
-              return
-            end
-
-            return { lsp_format = "fallback" }
-          end
-        '';
+        format_on_save = "autoformat.before_save";
+        format_after_save = "autoformat.after_save";
 
         # NOTE:
         # Conform will run multiple formatters sequentially
