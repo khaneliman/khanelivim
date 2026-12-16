@@ -9,18 +9,25 @@ import argparse
 import sys
 from pathlib import Path
 
-# Template definitions
+PROFILE_DEFAULT = """let
+  enabledByDefault =
+    !(lib.elem config.khanelivim.profile [
+      "minimal"
+      "basic"
+    ]);
+in"""
 CUSTOM_TEMPLATE = """{
   config,
   lib,
   pkgs,
   ...
 }:
+PROFILE_DEFAULT
 {
   # TODO: Consider upstreaming this module to nixvim
   options.plugins.PLUGIN_NAME = {
     enable = lib.mkEnableOption "PLUGIN_NAME" // {
-      default = true;
+      default = enabledByDefault;
     };
 
     package = lib.mkPackageOption pkgs.vimPlugins "PLUGIN_NAME" {
@@ -64,11 +71,12 @@ CUSTOM_LAZY_TEMPLATE = """{
   pkgs,
   ...
 }:
+PROFILE_DEFAULT
 {
   # TODO: Consider upstreaming this module to nixvim
   options.plugins.PLUGIN_NAME = {
     enable = lib.mkEnableOption "PLUGIN_NAME" // {
-      default = true;
+      default = enabledByDefault;
     };
 
     package = lib.mkPackageOption pkgs.vimPlugins "PLUGIN_NAME" {
@@ -144,11 +152,12 @@ CUSTOM_LAZY_TEMPLATE = """{
 """
 
 NIXVIM_TEMPLATE = """{ config, lib, ... }:
+PROFILE_DEFAULT
 {
   # Template for nixvim upstream plugin
   # Replace PLUGIN_NAME with actual plugin name
   plugins.PLUGIN_NAME = {
-    enable = true;
+    enable = lib.mkDefault enabledByDefault;
 
     # Lazy loading configuration
     lazyLoad.settings = {
@@ -202,7 +211,7 @@ def get_template_content(template_type):
     if template_type not in templates:
         raise ValueError(f"Unknown template type: {template_type}")
 
-    return templates[template_type]
+    return templates[template_type].replace("PROFILE_DEFAULT", PROFILE_DEFAULT)
 
 
 def substitute_plugin_name(template_content, plugin_name):
@@ -260,7 +269,12 @@ def main():
         print(
             "  2. Plugin directories are discovered automatically; wire options if needed"
         )
-        print("  3. Run 'nix flake check' to verify the configuration")
+        print(
+            "  3. Disabled by default in minimal and basic. To opt in, set "
+            f"plugins.{args.plugin_name}.enable = true;"
+        )
+        print("  4. Add the new module to Git so Nix includes it in the build")
+        print("  5. Run 'nix flake check' to verify the configuration")
 
     except (OSError, ValueError) as e:
         print(f"Error: {e}")

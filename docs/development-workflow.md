@@ -48,11 +48,17 @@ Template choices:
 - `custom` for plugins that need custom Lua or more complex setup
 - `custom-lazy` for plugins that should be lazy-loaded and need custom setup
 
+Generated plugins default to on in `standard`, `full` and `debug`, and off in
+`minimal` and `basic`. Decide which profiles need the plugin before enabling it
+more widely. Set `plugins.<plugin-name>.enable = true;` to opt in, or `false` to
+opt out.
+
 After generating the module:
 
 1. configure the plugin in its module
 2. prefer `khanelivim.*` option wiring when exposing user-facing behavior
-3. test the result with `nix build` or `nix run`
+3. add the new module to Git so Nix includes it in the build
+4. test the result in an enabled profile and a lean profile
 
 ## Editing Existing Behavior
 
