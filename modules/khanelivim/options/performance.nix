@@ -11,7 +11,8 @@
         )
       );
       default = [ "faster" ];
-      description = "Performance optimization strategies for large files (can use multiple)";
+      apply = lib.defaultTo [ ];
+      description = "Large-file optimization plugins. Set to null or an empty list to disable both.";
     };
 
     optimizeEnable =
