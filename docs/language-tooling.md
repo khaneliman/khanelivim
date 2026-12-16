@@ -26,6 +26,21 @@ mapping. It does not rename the file (`<leader>lR` where available).
 Neovim's built-in motions are still available too, such as `gd`, `grr`, `gri`,
 `K`, and `gx`.
 
+## Formatting on save
+
+Use `:ToolingInfo` to see which formatter or language server would run on the
+next save, when it would run, and why a configured tool is unavailable.
+
+- `:FormatDisable`, `:FormatEnable` and `:FormatToggle` act globally. Add `!` to
+  change only the current buffer. Either disable flag prevents automatic
+  formatting. Manual formatting with `<leader>lf` remains available.
+- Khanelivim skips automatic formatting in `node_modules` and `.direnv`.
+- Conform runs before writing. After a 500 ms timeout, it retries after the
+  write and uses that timing for the filetype for the rest of the session.
+- In `minimal` and `basic`, Khanelivim trims trailing whitespace and asks
+  attached language servers to format before writing. Each server gets 500 ms. A
+  late reply cannot change a buffer after the write.
+
 ## Language Namespaces
 
 Language-specific actions live under `<leader>z` and are buffer-local.

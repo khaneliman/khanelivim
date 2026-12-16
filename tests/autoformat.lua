@@ -154,6 +154,8 @@ local function check_conform()
 		end),
 		"did not retry after timeout"
 	)
+	local on_save = require("khanelivim.tooling_info").describe(0).formatting.on_save
+	assert(on_save:find("Conform after save") and on_save:find("timed out"), on_save)
 	excluded("node_modules/after")
 	excluded(".direnv/after")
 	vim.cmd("FormatDisable")

@@ -2,6 +2,7 @@
 
 local M = {}
 
+local autoformat = require("khanelivim.autoformat")
 local web_tools = require("khanelivim.web_tools")
 
 local diagnostic_severity_labels = {
@@ -61,10 +62,11 @@ local function describe_clients(bufnr)
 
 	for _, client in ipairs(clients) do
 		local supports = function(method)
-			return client:supports_method(method)
+			return client:supports_method(method, bufnr)
 		end
 
 		table.insert(described, {
+			id = client.id,
 			name = client.name,
 			root_dir = client.root_dir,
 			formatting = supports("textDocument/formatting"),
@@ -79,20 +81,47 @@ local function describe_clients(bufnr)
 	return described
 end
 
-local function describe_formatters(bufnr)
-	local ok, conform = pcall(require, "conform")
-	if not ok or type(conform.list_formatters_to_run) ~= "function" then
-		return nil
+local function describe_formatters(bufnr, clients)
+	local info = { names = {}, unavailable = {} }
+	local conform = package.loaded.conform
+	if conform then
+		local formatters, fallback = conform.list_formatters_to_run(bufnr)
+		info.lsp_fallback = fallback
+		for _, formatter in ipairs(formatters) do
+			table.insert(info.names, formatter.name)
+		end
+		for _, name in ipairs(conform.list_formatters_for_buffer(bufnr)) do
+			local formatter = conform.get_formatter_info(name, bufnr)
+			if not formatter.available then
+				table.insert(info.unavailable, name .. ": " .. formatter.available_msg)
+			end
+		end
+		if fallback then
+			for _, client in ipairs(clients) do
+				if client.formatting then
+					table.insert(info.names, "LSP: " .. client.name)
+				end
+			end
+		end
+		local timing, reason = autoformat.conform_timing(bufnr)
+		if not timing then
+			info.on_save = reason
+		elseif #info.names == 0 then
+			info.on_save = "no available formatter"
+		else
+			info.on_save = "Conform " .. timing .. " save" .. (reason and " (" .. reason .. ")" or "")
+		end
+	else
+		for _, client in ipairs(autoformat.lsp_formatters(bufnr)) do
+			table.insert(info.names, "LSP: " .. client.name)
+		end
+		local actions = "trim whitespace before save"
+		if #info.names > 0 then
+			actions = actions .. "; LSP before save"
+		end
+		info.on_save = autoformat.skip_reason(bufnr) or actions
 	end
-
-	local formatters, lsp_fallback = conform.list_formatters_to_run(bufnr)
-
-	return {
-		names = vim.tbl_map(function(formatter)
-			return formatter.name
-		end, formatters),
-		lsp_fallback = lsp_fallback,
-	}
+	return info
 end
 
 function M.describe(bufnr)
@@ -103,7 +132,7 @@ function M.describe(bufnr)
 	local roots = unique(vim.tbl_map(function(client)
 		return client.root_dir
 	end, clients))
-	local diagnostics = vim.diagnostic.config(nil, bufnr)
+	local diagnostics = vim.diagnostic.config()
 	local web = web_tools.describe(bufnr)
 
 	return {
@@ -117,7 +146,7 @@ function M.describe(bufnr)
 			virtual_lines = format_virtual_lines(diagnostics.virtual_lines),
 			jump_severity = format_jump_severity(diagnostics.jump and diagnostics.jump.severity),
 		},
-		formatting = describe_formatters(bufnr),
+		formatting = describe_formatters(bufnr, clients),
 		web = web,
 	}
 end
@@ -158,10 +187,13 @@ function M.notify(bufnr)
 		table.insert(lines, "LSP Clients: none")
 	end
 
-	if details.formatting then
-		local formatters = #details.formatting.names > 0 and table.concat(details.formatting.names, ", ") or "none"
-		local lsp_fallback = details.formatting.lsp_fallback and " | lsp fallback: on" or ""
-		table.insert(lines, "Formatters: " .. formatters .. lsp_fallback)
+	local formatting = details.formatting
+	table.insert(lines, "On save: " .. formatting.on_save)
+	if #formatting.names > 0 then
+		table.insert(lines, "Formatters: " .. table.concat(formatting.names, ", "))
+	end
+	for _, unavailable in ipairs(formatting.unavailable) do
+		table.insert(lines, "Unavailable: " .. unavailable)
 	end
 
 	if details.web.preferred then

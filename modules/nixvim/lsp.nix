@@ -844,7 +844,7 @@ in
         function()
           ${lib.optionalString (
             config.plugins.lz-n.enable && config.plugins.conform-nvim.enable
-          ) "pcall(function() require('lz.n').trigger_load('conform.nvim') end)"}
+          ) "require('lz.n').trigger_load('conform.nvim')"}
           require("khanelivim.tooling_info").notify(0)
         end
       '';

@@ -4,6 +4,10 @@ local M = {}
 local slow = {}
 
 function M.skip_reason(bufnr)
+	local buftype = vim.bo[bufnr].buftype
+	if buftype ~= "" then
+		return "special buffer: " .. buftype
+	end
 	if vim.g.disable_autoformat then
 		return "disabled globally"
 	end
