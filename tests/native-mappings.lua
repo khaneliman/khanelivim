@@ -68,6 +68,19 @@ local function run()
 		vim.api.nvim_buf_set_lines(0, 0, -1, false, { "text  ", "tab\t", "   ", "clean" })
 		vim.cmd("write!")
 		eq(vim.fn.readfile(path), { "text", "tab", "", "clean" }, "real write strips trailing whitespace")
+		local clean = vim.api.nvim_get_current_buf()
+		local dirty = {}
+		for i = 1, 2 do
+			vim.cmd("enew")
+			dirty[i] = vim.api.nvim_get_current_buf()
+			vim.api.nvim_buf_set_lines(0, 0, -1, false, { "unsaved " .. i })
+		end
+		press(" bC")
+		eq(vim.fn.buflisted(clean), 0, "close clean buffer")
+		for i, buf in ipairs(dirty) do
+			eq(vim.fn.buflisted(buf), 1, "unsaved buffer remains listed")
+			eq(vim.api.nvim_buf_get_lines(buf, 0, -1, false), { "unsaved " .. i }, "preserve unsaved buffer")
+		end
 	end
 	io.stdout:write("PASS " .. (snacks and "Snacks folding" or "native") .. ": " .. count .. " assertions", "\n")
 end

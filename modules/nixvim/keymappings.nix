@@ -469,7 +469,7 @@ in
               (!(config.plugins.snacks.enable && (config.plugins.snacks.settings.bufdelete.enabled or false)))
               {
                 "<leader>bC" = {
-                  action = "<cmd>%bd!<CR>";
+                  action = "<cmd>%bd<CR>";
                   options = {
                     desc = "Close all buffers";
                   };
