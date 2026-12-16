@@ -87,7 +87,37 @@ local function check_catch2()
 	assert(vim.uv.cwd() == cwd, "Tasks error changed the working directory")
 end
 
-local ok, err = xpcall(check_catch2, debug.traceback)
+local function check_iron()
+	assert(not package.loaded["iron.core"], "Iron loaded before first send")
+	local venv = root .. "/venv"
+	local output = vim.fn.system({ "python3", "-m", "venv", "--without-pip", venv })
+	assert(vim.v.shell_error == 0, output)
+	vim.env.VIRTUAL_ENV = venv
+	vim.env.PATH = venv .. "/bin:" .. vim.env.PATH
+	vim.cmd("noautocmd setlocal filetype=python")
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+		"import os, sys; print(321 * 7, sys.prefix == os.environ['VIRTUAL_ENV'])",
+	})
+	vim.api.nvim_feedkeys(vim.g.mapleader .. "il", "mx", false)
+	assert(
+		vim.wait(5000, function()
+			for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+				if
+					vim.bo[buf].buftype == "terminal"
+					and vim.tbl_contains(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "2247 True")
+				then
+					return true
+				end
+			end
+		end),
+		"first Iron send did not evaluate the line in the selected Python environment"
+	)
+end
+
+local ok, err = xpcall(function()
+	check_catch2()
+	check_iron()
+end, debug.traceback)
 vim.fn.delete(root, "rf")
 if not ok then
 	vim.api.nvim_err_writeln(err)

@@ -66,6 +66,13 @@ discovery outside those directories. For CMake projects, configure and build the
 test target first. The adapter reads the CMake File API codemodel from the build
 directory chosen by Neovim Tasks.
 
+## Interactive interpreters
+
+With Iron enabled, `<leader>il` sends the current line and `<leader>iv` sends a
+Visual selection. Either can start the interpreter. Use `<leader>ir` to open it
+without sending code. Python uses the first `python3` on `PATH` when the
+interpreter starts, falling back to the packaged Python.
+
 ## Workspace Tool Ownership
 
 Web tooling looks for configuration and local executables up to the nearest Git

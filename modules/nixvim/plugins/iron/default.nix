@@ -35,20 +35,35 @@
         "IronReplHere"
       ];
 
+      lazyLoad.settings.keys = lib.mapAttrsToList (name: key: {
+        __unkeyed-1 = key;
+        mode = if name == "visual_send" || name == "mark_visual" then "v" else "n";
+      }) config.plugins.iron.settings.keymaps;
+
       settings = {
-        scratch_repl = true;
-        repl_definition = {
-          python = {
-            command = [ "${lib.getExe pkgs.python3}" ];
-            format.__raw = ''
-              require("iron.fts.common").bracketed_paste_python
-            '';
-          };
-          nix = {
-            command = [
-              "nix"
-              "repl"
-            ];
+        config = {
+          scratch_repl = true;
+          ignore_blank_lines = true;
+          repl_open_cmd.__raw = ''require("iron.config").repl_open_cmd'';
+          repl_definition = {
+            python = {
+              env.PYTHON_BASIC_REPL = "1";
+              command.__raw = ''
+                function()
+                  local python = vim.fn.exepath("python3")
+                  return { python ~= "" and python or "${lib.getExe pkgs.python3}" }
+                end
+              '';
+              format.__raw = ''
+                require("iron.fts.common").bracketed_paste_python
+              '';
+            };
+            nix = {
+              command = [
+                "nix"
+                "repl"
+              ];
+            };
           };
         };
         keymaps = {
@@ -70,7 +85,6 @@
         highlight = {
           italic = true;
         };
-        ignore_blank_lines = true;
       };
     };
 
