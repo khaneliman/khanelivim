@@ -7,9 +7,12 @@ local function run()
 		count = count + 1
 	end
 	local snacks = vim.env.CHECK_SNACKS == "1"
+	local function feed(keys)
+		vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
+	end
 	local function press(keys)
 		assert(vim.fn.maparg(keys, "n") ~= "", "mapping missing: " .. keys)
-		vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "xt", false)
+		feed(keys)
 	end
 	local function message(text)
 		-- Observe real built-in notification history, without replacing vim.notify.
@@ -59,6 +62,16 @@ local function run()
 	vim.g.last_active_foldcolumn = nil
 	press(" ueo")
 	eq(vim.wo.foldcolumn, "1", "default restored column")
+
+	vim.cmd("enew!")
+	vim.api.nvim_buf_set_lines(0, 0, -1, false, { "a", "b", "c", "d", "e", "f" })
+	feed("2GVjJ")
+	eq(vim.api.nvim_buf_get_lines(0, 0, -1, false), { "a", "d", "b", "c", "e", "f" }, "move first selection down")
+	eq(vim.fn.mode(), "V", "reselect moved lines")
+	feed("<Esc>5GVjK")
+	eq(vim.api.nvim_buf_get_lines(0, 0, -1, false), { "a", "d", "b", "e", "f", "c" }, "move current selection up")
+	feed("<Esc>")
+	vim.cmd("bwipeout!")
 	if not snacks then
 		local root = (vim.env.XDG_CACHE_HOME or (vim.fn.getcwd() .. "/.planning")) .. "/khanelivim-tests/native"
 		vim.fn.mkdir(root, "p")

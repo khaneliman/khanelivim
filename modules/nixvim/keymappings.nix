@@ -532,10 +532,10 @@ in
 
               # Move selected line/block in visual mode
               "K" = {
-                action = "<cmd>m '<-2<CR>gv=gv<cr>";
+                action = ":move '<-2<CR>gv=gv";
               };
               "J" = {
-                action = "<cmd>m '>+1<CR>gv=gv<cr>";
+                action = ":move '>+1<CR>gv=gv";
               };
 
               "<leader>/" = {
