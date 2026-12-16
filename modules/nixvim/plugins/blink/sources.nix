@@ -250,15 +250,24 @@
             return vim.o.filetype == 'gitcommit' or vim.o.filetype == 'markdown'
           end
         '';
-        opts = {
-          git_centers = {
-            github = {
-              issue = {
-                on_error.__raw = "function(_,_) return true end";
-              };
+        opts =
+          if config.khanelivim.integrations.accountBacked.enable then
+            {
+              git_centers.github.issue.on_error.__raw = "function(_,_) return true end";
+            }
+          else
+            {
+              # The default commit provider can also use gh or curl in Octo buffers.
+              commit.get_command = "git";
+              git_centers = lib.genAttrs [ "github" "gitlab" ] (
+                _:
+                lib.genAttrs [ "issue" "pull_request" "mention" ] (_: {
+                  enable = false;
+                  # Blink still advertises triggers for disabled features.
+                  triggers.__empty = null;
+                })
+              );
             };
-          };
-        };
       };
 
       minuet = lib.mkIf config.plugins.minuet.enable {

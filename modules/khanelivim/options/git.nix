@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 {
   options.khanelivim.git = {
     # keep-sorted start block=yes newline_separated=yes
@@ -47,6 +47,12 @@
         "resolve"
         "unified"
       ];
+      apply =
+        integrations:
+        if config.khanelivim.integrations.accountBacked.enable then
+          integrations
+        else
+          lib.subtractLists [ "guh" "octo" "snacks-gh" ] integrations;
       description = "Git integration plugins to enable (complementary)";
     };
     #keep-sorted end

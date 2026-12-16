@@ -5,6 +5,8 @@
   ...
 }:
 let
+  remoteGit =
+    config.plugins.blink-cmp-git.enable && config.khanelivim.integrations.accountBacked.enable;
   stripBlink =
     pkg:
     pkg.overrideAttrs (old: {
@@ -17,17 +19,9 @@ let
   };
 in
 {
-  extraPackages = lib.mkIf config.plugins.blink-cmp.enable (
-    with pkgs;
-    [
-      # blink-cmp-git
-      gh
-      # blink-cmp-dictionary
-      wordnet
-      # blink use for gitlab ?
-      glab
-    ]
-  );
+  dependencies.gh.enable = lib.mkIf remoteGit (lib.mkDefault true);
+  extraPackages =
+    lib.optional config.plugins.blink-cmp.enable pkgs.wordnet ++ lib.optional remoteGit pkgs.glab;
 
   extraPlugins =
     with pkgs.vimPlugins;

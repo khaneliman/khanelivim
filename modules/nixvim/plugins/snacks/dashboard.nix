@@ -1,10 +1,12 @@
 { config, lib, ... }:
 let
-  isEnabled = config.khanelivim.dashboard.tool == "snacks";
+  isEnabled = config.plugins.snacks.enable && config.khanelivim.dashboard.tool == "snacks";
+  showGitHub = isEnabled && config.khanelivim.integrations.accountBacked.enable;
 in
 {
   __depPackages.colorscript.default = "dwt1-shell-color-scripts";
   dependencies.colorscript.enable = lib.mkDefault isEnabled;
+  dependencies.gh.enable = lib.mkIf showGitHub (lib.mkDefault true);
 
   plugins = {
     snacks = {
@@ -65,37 +67,40 @@ in
                 function()
                   local in_git = Snacks.git.get_root() ~= nil
                   local cmds = {
-                    {
-                      title = "Notifications",
-                      cmd = "gh notify -s -a -n5",
-                      action = function()
-                        vim.ui.open("https://github.com/notifications")
-                      end,
-                      key = "N",
-                      icon = " ",
-                      height = 5,
-                      enabled = true,
-                    },
-                    {
-                      title = "Open Issues",
-                      cmd = "gh issue list -L 3",
-                      key = "i",
-                      action = function()
-                        vim.fn.jobstart("gh issue list --web", { detach = true })
-                      end,
-                      icon = " ",
-                      height = 7,
-                    },
-                    {
-                      icon = " ",
-                      title = "Open PRs",
-                      cmd = "gh pr list -L 3",
-                      key = "p",
-                      action = function()
-                        vim.fn.jobstart("gh pr list --web", { detach = true })
-                      end,
-                      height = 7,
-                    },
+                    ${lib.optionalString showGitHub ''
+                      {
+                        title = "Notifications",
+                        cmd = { "gh", "api", "notifications?all=true&per_page=5", "--jq",
+                          '.[] | .repository.full_name + ": " + .subject.title' },
+                        action = function()
+                          vim.ui.open("https://github.com/notifications")
+                        end,
+                        key = "N",
+                        icon = " ",
+                        height = 5,
+                        enabled = true,
+                      },
+                      {
+                        title = "Open Issues",
+                        cmd = "gh issue list -L 3",
+                        key = "i",
+                        action = function()
+                          vim.fn.jobstart("gh issue list --web", { detach = true })
+                        end,
+                        icon = " ",
+                        height = 7,
+                      },
+                      {
+                        icon = " ",
+                        title = "Open PRs",
+                        cmd = "gh pr list -L 3",
+                        key = "p",
+                        action = function()
+                          vim.fn.jobstart("gh pr list --web", { detach = true })
+                        end,
+                        height = 7,
+                      },
+                    ''}
                     {
                       icon = " ",
                       title = "Git Status",

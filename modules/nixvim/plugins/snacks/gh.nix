@@ -4,13 +4,19 @@
   ...
 }:
 let
-  isEnabled = lib.elem "snacks-gh" config.khanelivim.git.integrations;
+  # Octo can enable Snacks, so checking this in git.integrations.apply would recurse.
+  isEnabled = config.plugins.snacks.enable && lib.elem "snacks-gh" config.khanelivim.git.integrations;
 in
 {
-  dependencies.gh.enable = lib.mkDefault isEnabled;
+  dependencies.gh.enable = lib.mkIf isEnabled (lib.mkDefault true);
 
   plugins = {
     snacks = {
+      # Snacks registers this handler even when gh.enabled is false.
+      luaConfig.post = lib.mkIf (!isEnabled) ''
+        vim.api.nvim_clear_autocmds({ group = "snacks", event = "BufReadCmd", pattern = "gh://*" })
+      '';
+
       settings = {
         gh = {
           enabled = isEnabled;

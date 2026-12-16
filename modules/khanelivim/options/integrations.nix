@@ -15,7 +15,8 @@ in
         API key.
 
         When disabled, all account-backed categories are forced off regardless
-        of their individual settings.
+        of their individual settings. This also removes Guh, Octo and Snacks
+        GitHub from khanelivim.git.integrations.
       '';
     };
 

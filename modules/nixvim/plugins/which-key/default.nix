@@ -210,8 +210,7 @@ in
         }
       ]
       ++
-        lib.optionals
-          (config.plugins.octo.enable || hasGuh || lib.elem "snacks-gh" config.khanelivim.git.integrations)
+        lib.optionals (config.plugins.octo.enable || hasGuh || config.plugins.snacks.settings.gh.enabled)
           [
             {
               __unkeyed-1 = "<leader>gv";

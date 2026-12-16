@@ -44,6 +44,16 @@ account-backed integrations, or only selected categories:
 }
 ```
 
+The example disables account-backed AI and time tracking but leaves Git
+integrations unchanged. Set
+`khanelivim.integrations.accountBacked.enable = false;` to also remove Guh
+(`guh`), Octo (`octo`) and Snacks GitHub (`snacks-gh`) from
+`khanelivim.git.integrations`, even when explicitly selected. This also disables
+GitHub and GitLab completion requests, the `gh://` handler and the GitHub panels
+on the Snacks dashboard. Local commit completion, Git tools and the URL opener
+(`snacks-gitbrowse`) remain available. When enabled, dashboard notifications use
+the packaged GitHub CLI without extensions.
+
 ## 2. Override `plugins.*` When The Public Surface Is Too Coarse
 
 Drop to plugin-specific settings when the feature already exists in the plugin,

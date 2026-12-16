@@ -4,8 +4,6 @@
   ...
 }:
 let
-  hasSnacksGh = lib.elem "snacks-gh" config.khanelivim.git.integrations;
-
   pickerByTool = {
     fzf = "fzf-lua";
     snacks = "snacks";
@@ -104,7 +102,7 @@ in
       }
     ]
     # When snacks-gh is absent, octo provides the PR/issue browse entry points.
-    ++ lib.optionals (!hasSnacksGh) [
+    ++ lib.optionals (!config.plugins.snacks.settings.gh.enabled) [
       {
         mode = "n";
         key = "<leader>gvp";
