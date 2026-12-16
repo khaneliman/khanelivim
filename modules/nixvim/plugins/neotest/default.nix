@@ -95,6 +95,79 @@ let
     url = "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/6.0.3/junit-platform-console-standalone-6.0.3.jar";
     hash = "sha256-O6DWFQr3khShQR+eovvvhk7vaLaMiaF/ZywLib/506I=";
   };
+  # Pass the test path through both discovery and execution. CMake's relative
+  # source paths are based at the project, not Neovim's working directory.
+  neotestCatch2 = self.packages.${system}.neotest-catch2.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace lua/neotest-catch2/catch2_positions.lua \
+        --replace-fail 'cmake.get_executable_sources()' 'cmake.get_executable_sources(path)'
+      substituteInPlace lua/neotest-catch2/cmake.lua \
+        --replace-fail 'function M.get_executable_sources()' 'function M.get_executable_sources(path)' \
+        --replace-fail 'local build_dir = M.get_build_dir()' 'local build_dir, root = M.get_build_dir(path)' \
+        --replace-fail 'Path:new(vim.loop.cwd())' 'Path:new(root)' \
+        --replace-fail 'return targets' 'return targets, build_dir.filename, root'
+      substituteInPlace lua/neotest-catch2/init.lua \
+        --replace-fail 'local sources = cmake.get_executable_sources()' \
+          'local sources, dir, root = cmake.get_executable_sources(args.tree:data().path)' \
+        --replace-fail 'local dir = cmake.get_build_dir().filename' "" \
+        --replace-fail 'local root = vim.loop.cwd()' ""
+    '';
+  });
+  catch2Adapter = /* Lua */ ''
+    (function()
+      local adapter = require("neotest-catch2")
+      local cmake = require("neotest-catch2.cmake")
+      local tasks = require("tasks.cmake_utils.cmake_utils")
+      local is_test_file = adapter.is_test_file
+
+      -- CMake subdirectories can have their own CMakeLists.txt. Use the
+      -- outermost project in this repository, as for a top-level configure.
+      local function project_root(path, allow_meson)
+        local repo = vim.fs.root(path, ".git")
+        local search = {
+          path = path, upward = true, limit = math.huge,
+          stop = repo and vim.fs.dirname(repo) or vim.env.HOME,
+        }
+        local markers = vim.fs.find("CMakeLists.txt", search)
+        if #markers == 0 and allow_meson then
+          markers = vim.fs.find("meson.build", search)
+        end
+        if #markers > 0 then
+          return vim.fs.dirname(markers[#markers])
+        end
+      end
+
+      adapter.root = project_root
+      function cmake.get_build_dir(path)
+        local cwd = vim.uv.cwd()
+        local root = project_root(path or cwd) or cwd
+        -- Only Tasks' synchronous config lookup needs a scoped cwd. Running
+        -- the test binary here would expose that cwd to unrelated callbacks.
+        local dir = root == cwd and tasks.getBuildDir()
+          or vim._with({ cwd = root, noautocmd = true }, tasks.getBuildDir)
+        if not dir:is_absolute() then
+          dir = require("plenary.path"):new(root) / dir
+        end
+        return dir, root
+      end
+
+      local extensions = { cc = true, cpp = true, cxx = true }
+      function adapter.is_test_file(path)
+        local stem, ext = vim.fs.basename(path):match("^(.+)%.(%w+)$")
+        if not extensions[ext] or stem == "main" then
+          return false
+        end
+        local root = project_root(path, true)
+        if not root then
+          return false
+        end
+        local relative = "/" .. vim.fs.relpath(vim.fs.dirname(root), path)
+        return relative:match("/tests?/") ~= nil or is_test_file(path)
+      end
+
+      return adapter
+    end)()
+  '';
   lazyAdapter =
     {
       name,
@@ -106,8 +179,6 @@ let
       packageJsonPatterns ? [ ],
       beforeRequire ? "nil",
       setup ? "nil",
-      testPathIgnorePatterns ? [ ],
-      testPathPatterns ? [ ],
     }:
     /* Lua */ ''
       (function()
@@ -121,8 +192,6 @@ let
           package_json_patterns = ${luaList packageJsonPatterns},
           before_require = ${beforeRequire},
           setup = ${setup},
-          test_path_ignore_patterns = ${luaList testPathIgnorePatterns},
-          test_path_patterns = ${luaList testPathPatterns},
         }
         local filetypes = {}
         if spec.before_require then
@@ -197,14 +266,9 @@ let
           return nil
         end
 
-        local function matches_package_json(path)
+        local function matches_package_json(project_root)
           if #spec.package_json_patterns == 0 then
             return true
-          end
-
-          local project_root = root(path)
-          if not project_root then
-            return false
           end
 
           local package_json = vim.fs.joinpath(project_root, "package.json")
@@ -223,24 +287,9 @@ let
 
         adapter.name = spec.name
         adapter.is_test_file = function(path)
-          for _, pattern in ipairs(spec.test_path_ignore_patterns) do
-            if path:match(pattern) then
-              return false
-            end
-          end
-
-          if not root(path) then
+          local project_root = root(path)
+          if not project_root or not matches_package_json(project_root) then
             return false
-          end
-
-          if not matches_package_json(path) then
-            return false
-          end
-
-          for _, pattern in ipairs(spec.test_path_patterns) do
-            if path:match(pattern) then
-              return true
-            end
           end
 
           if not matches(path) then
@@ -277,7 +326,7 @@ in
       (lib.optional neotestNixEnabled neotestNixPackage)
       ++ [
         pkgs.vimPlugins.neotest-bun
-        self.packages.${system}.neotest-catch2
+        neotestCatch2
         self.packages.${system}.neovim-tasks
       ]
       ++ neotestAdapterPlugins
@@ -395,29 +444,7 @@ in
 
       settings = {
         adapters = [
-          # Catch2 adapter for C++ testing
-          (lazyAdapter {
-            name = "neotest-catch2";
-            module = "neotest-catch2";
-            filetypes = [
-              "c"
-              "cpp"
-            ];
-            patterns = [
-              "%.cc$"
-              "%.cpp$"
-              "%.cxx$"
-              "%.hh$"
-              "%.hpp$"
-              "%.hxx$"
-            ];
-            rootPatterns = [
-              "CMakeLists.txt"
-              "meson.build"
-            ];
-            testPathIgnorePatterns = [ "/test/main%.cpp$" ];
-            testPathPatterns = [ "/test/.+%.cpp$" ];
-          })
+          catch2Adapter
         ]
         ++ lib.optionals neotestNixEnabled [
           (lazyAdapter {

@@ -58,6 +58,14 @@ Examples:
 This keeps the `<leader>l` group stable across languages while still making
 language-specific power features easy to reach.
 
+## Catch2 tests
+
+Neotest recognizes `.cc`, `.cpp` and `.cxx` files under `test/` and `tests/`,
+excluding `main` entry points. The adapter also keeps its filename-based
+discovery outside those directories. For CMake projects, configure and build the
+test target first. The adapter reads the CMake File API codemodel from the build
+directory chosen by Neovim Tasks.
+
 ## Workspace Tool Ownership
 
 Web tooling looks for configuration and local executables up to the nearest Git

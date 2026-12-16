@@ -1,0 +1,97 @@
+-- luacheck: globals vim
+
+local root = (vim.env.XDG_CACHE_HOME or (vim.fn.getcwd() .. "/.planning"))
+	.. "/khanelivim-tests/developer-"
+	.. vim.uv.hrtime()
+
+local function check_catch2()
+	require("lz.n").trigger_load("neotest")
+	local adapter = vim.iter(require("neotest.config").adapters):find(function(candidate)
+		return candidate.name == "neotest-catch2"
+	end)
+	assert(adapter, "missing Catch2 adapter")
+	local project = root .. "/tests/app"
+	vim.fn.mkdir(project .. "/test/unit", "p")
+	vim.fn.writefile({ "add_subdirectory(test/unit)" }, project .. "/CMakeLists.txt")
+	vim.fn.writefile({ "add_executable(widget Widget.cpp)" }, project .. "/test/unit/CMakeLists.txt")
+
+	local function check(relative, expected)
+		local path = project .. "/" .. relative
+		vim.fn.mkdir(vim.fs.dirname(path), "p")
+		vim.fn.writefile({}, path)
+		assert(adapter.is_test_file(path) == expected, relative)
+	end
+
+	for _, dir in ipairs({ "test/", "tests/" }) do
+		for _, ext in ipairs({ ".cc", ".cpp", ".cxx" }) do
+			check(dir .. "Widget" .. ext, true)
+			check(dir .. "main" .. ext, false)
+		end
+	end
+	check("src/Widget.cc", false)
+	check("src/Widget.cpp", false)
+	check("test/unit/Widget.cpp", true)
+	check("test/unit/main.cpp", false)
+	check("tests/unit/main.cpp", false)
+	vim.fn.writefile({}, project .. "/tests/CMakeLists.txt")
+	check("tests/unit/Widget.cpp", true)
+	check("test/test_widget.cxx", true)
+	check("tests/Widget.hpp", false)
+	check("src/Widget_test.cpp", true)
+	vim.fn.mkdir(project .. "/test/vendor/.git", "p")
+	check("test/vendor/Widget.cpp", false)
+
+	-- Exercise the adapter against relative CMake File API paths without requiring a compiler in CI.
+	local source = project .. "/test/unit/Widget.cpp"
+	local args = {
+		tree = require("neotest.lib").files.parse_dir_from_files(project, { source }):get_key(source),
+		strategy = "dap",
+	}
+	local function check_build(build)
+		local reply = build .. "/.cmake/api/v1/reply/"
+		vim.fn.mkdir(reply, "p")
+		vim.fn.writefile(
+			{ '{"configurations":[{"targets":[{"jsonFile":"widget.json"}]}]}' },
+			reply .. "codemodel-v2.json"
+		)
+		vim.fn.writefile({
+			vim.json.encode({
+				name = "widget",
+				type = "EXECUTABLE",
+				artifacts = { { path = "test/unit/widget" } },
+				sources = { { path = "test/unit/Widget.cpp" } },
+			}),
+		}, reply .. "widget.json")
+		for _, cwd in ipairs({ project, project .. "/src" }) do
+			vim._with({ cwd = cwd, noautocmd = true }, function()
+				local spec = adapter.build_spec(args)[1]
+				assert(
+					spec and spec.strategy.program == build .. "/test/unit/widget",
+					"wrong Catch2 target from " .. cwd
+				)
+				assert(spec.strategy.cwd == build, "wrong Catch2 build directory")
+				assert(vim.uv.cwd() == cwd, "Catch2 changed the working directory")
+			end)
+		end
+	end
+	check_build(project .. "/build/default/debug")
+	vim.fn.writefile(
+		{ '{"cmake":{"build_dir":"{cwd}/out/{build_kit}/{build_type}","build_kit":"Clang","build_type":"Release"}}' },
+		project .. "/neovim.json"
+	)
+	check_build(project .. "/out/clang/release")
+
+	local cwd = vim.uv.cwd()
+	vim.fn.writefile({ "{" }, project .. "/neovim.json")
+	assert(not pcall(adapter.build_spec, args), "ignored broken project Tasks configuration")
+	assert(vim.uv.cwd() == cwd, "Tasks error changed the working directory")
+end
+
+local ok, err = xpcall(check_catch2, debug.traceback)
+vim.fn.delete(root, "rf")
+if not ok then
+	vim.api.nvim_err_writeln(err)
+	vim.cmd("cquit 1")
+end
+io.stdout:write("PASS developer tools\n")
+vim.cmd("qa!")
