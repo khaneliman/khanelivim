@@ -1,11 +1,10 @@
 {
   config,
   lib,
-  pkgs,
+  nvimAtLeast,
   ...
 }:
 let
-  hasNeovim012OrNewer = lib.versionAtLeast (pkgs.neovim.version or "0.0") "0.12";
   hasSnacksPicker =
     config.plugins.snacks.enable && lib.hasAttr "picker" config.plugins.snacks.settings;
 in
@@ -17,6 +16,28 @@ in
 
   keymaps =
     let
+      linewisePaste = key: put: desc: {
+        action.__raw = ''
+          function()
+            if vim.fn.getregtype() == "V" then
+              return "${key}"
+            end
+            -- g@0 makes :iput repeatable without moving to another line for a count.
+            function _G.khanelivim_linewise_paste()
+              local command = vim.fn.line(".") .. "${put} " .. vim.v.register
+              for _ = 1, vim.v.count1 do
+                vim.cmd(command)
+              end
+            end
+            vim.go.operatorfunc = "v:lua.khanelivim_linewise_paste"
+            return "g@0"
+          end
+        '';
+        options = {
+          inherit desc;
+          expr = true;
+        };
+      };
       normal =
         lib.mapAttrsToList
           (
@@ -234,20 +255,9 @@ in
                 };
               };
             }
-            // lib.optionalAttrs (hasNeovim012OrNewer && !config.plugins.yanky.enable) {
-              # Paste linewise before/after current line from active register (0.12+)
-              "[p" = {
-                action = ''<Cmd>exe "iput! " . v:register<CR>'';
-                options = {
-                  desc = "Paste Above";
-                };
-              };
-              "]p" = {
-                action = ''<Cmd>exe "iput " . v:register<CR>'';
-                options = {
-                  desc = "Paste Below";
-                };
-              };
+            // lib.optionalAttrs (nvimAtLeast "0.12" && !config.plugins.yanky.enable) {
+              "[p" = linewisePaste "[p" "iput!" "Paste Above";
+              "]p" = linewisePaste "]p" "iput" "Paste Below";
             }
             // (lib.optionalAttrs
               (

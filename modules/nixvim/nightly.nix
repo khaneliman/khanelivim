@@ -1,5 +1,9 @@
 { config, lib, ... }:
 {
+  _module.args.nvimAtLeast = lib.versionAtLeast (
+    config.package.nvimVersion or config.package.version or "0.0"
+  );
+
   extraConfigLua = ''
     if vim.fn.has("nvim-0.12") == 1 then
       vim.opt.completeitemalign = "abbr,kind,menu"

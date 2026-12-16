@@ -107,12 +107,32 @@ local function run()
 	feed("<Esc>")
 	vim.cmd("bwipeout!")
 	if snacks then
+		if vim.fn.has("nvim-0.13") == 1 then
+			eq(vim.fn.exists(":Guh"), 2, "Guh command registered")
+			eq(vim.fn.maparg(" gvg", "n"):lower(), "<cmd>guh<cr>", "Guh shortcut")
+		end
 		press(" utc")
 		local context = require("treesitter-context")
 		eq(context.enabled(), false, "disable Tree-sitter context")
 		press(" utc")
 		eq(context.enabled(), true, "restore Tree-sitter context")
 	else
+		if vim.fn.has("nvim-0.12") == 1 then
+			for _, kind in ipairs({ "V", "v" }) do
+				vim.fn.setreg("a", "one", kind)
+				vim.fn.setreg("b", "three", kind)
+				for keys, expected in pairs({
+					['"a[pj"b]p'] = { "  one", "  twoX", "  three", "end" },
+					['"a3[pG.'] = { "  one", "  one", "  one", "  twoX", "one", "one", "one", "end" },
+					['"b3]pG.'] = { "  twoX", "  three", "  three", "  three", "end", "three", "three", "three" },
+				}) do
+					vim.api.nvim_buf_set_lines(0, 0, -1, false, { "  two", "end" })
+					feed("ggAX<Esc>" .. keys)
+					eq(vim.api.nvim_buf_get_lines(0, 0, -1, false), expected, kind .. " linewise paste " .. keys)
+				end
+			end
+			vim.cmd("bwipeout!")
+		end
 		local root = (vim.env.XDG_CACHE_HOME or (vim.fn.getcwd() .. "/.planning")) .. "/khanelivim-tests/native"
 		vim.fn.mkdir(root, "p")
 		local path = root .. "/trim.txt"

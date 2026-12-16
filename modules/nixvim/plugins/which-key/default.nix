@@ -1,13 +1,11 @@
 {
   config,
   lib,
-  pkgs,
+  nvimAtLeast,
   ...
 }:
 let
-  hasGuh =
-    lib.elem "guh" config.khanelivim.git.integrations
-    && lib.versionAtLeast (pkgs.neovim.version or "0.0") "0.13";
+  hasGuh = lib.elem "guh" config.khanelivim.git.integrations && nvimAtLeast "0.13";
 in
 {
   plugins.which-key = lib.mkIf (config.khanelivim.ui.keybindingHelp == "which-key") {
