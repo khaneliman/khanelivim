@@ -16,29 +16,54 @@
         # NOTE: Allows profiling
         # `PROF=1 nvim` - profiles to UIEnter (default)
         # `PROF=1 PROF_EVENT=deferred nvim` - profiles to DeferredUIEnter (lz.n lazy loads)
-        # `PROF=1 PROF_EVENT=lazy nvim` - profiles to VeryLazy
+        # `PROF=1 PROF_EVENT=lazy nvim` - alias for deferred
         lib.mkOrder 1 /* Lua */ ''
+          local startup_profile = { event = "manual" }
           if vim.env.PROF then
-            local snacks = "${pkgs.vimPlugins.snacks-nvim}"
-            vim.opt.rtp:append(snacks)
+            local started = vim.uv.hrtime()
+            local deferred = vim.env.PROF_EVENT == "deferred" or vim.env.PROF_EVENT == "lazy"
+            local headless = #vim.api.nvim_list_uis() == 0
+            local event = headless and "VimEnter" or "UIEnter"
+            local pattern = deferred and "DeferredUIEnter" or nil
+            startup_profile.event = deferred and "deferred" or "ui"
+            startup_profile.endpoint = pattern or (headless and "VimEnter (headless)" or event)
 
-            local event = "UIEnter"
-            local pattern = nil
+            -- Snacks stops after the event handlers, before it loads and renders traces.
+            vim.api.nvim_create_autocmd("User", {
+              pattern = "SnacksProfilerStopped",
+              once = true,
+              callback = function()
+                startup_profile.time_ms = (vim.uv.hrtime() - started) / 1e6
+                if not vim.env.PROF_OUTPUT then return end
+                vim.schedule(function()
+                  _G.profiler_export({
+                    file = vim.env.PROF_OUTPUT,
+                    format = vim.env.PROF_FORMAT or "json",
+                    limit = 200,
+                  })
+                  if vim.env.PROF_AUTO_QUIT then vim.cmd("qa!") end
+                end)
+              end,
+            })
 
-            if vim.env.PROF_EVENT == "deferred" then
-              event = "User"
-              pattern = "DeferredUIEnter"
-            elseif vim.env.PROF_EVENT == "lazy" then
-              event = "User"
-              pattern = "VeryLazy"
-            end
-
-            require("snacks.profiler").startup({
+            vim.opt.rtp:append("${pkgs.vimPlugins.snacks-nvim}")
+            local profiler = require("snacks.profiler")
+            profiler.startup({
               startup = {
-                event = event,
+                event = deferred and "User" or event,
                 pattern = pattern,
+                pick = not vim.env.PROF_OUTPUT,
               },
             })
+
+            if deferred and headless and vim.env.PROF_OUTPUT then
+              vim.defer_fn(function()
+                if not startup_profile.time_ms and #vim.api.nvim_list_uis() == 0 then
+                  startup_profile.endpoint = "3s timer (headless)"
+                  profiler.stop({ pick = false, highlights = false })
+                end
+              end, 3000)
+            end
           end
         ''
 
@@ -52,9 +77,6 @@
         && config.plugins.snacks.settings.profiler.enabled
       )
       ''
-        -- Track startup time for profiling
-        vim.g._profiler_start_time = vim.uv.hrtime()
-
         -- Extract plugin name from trace name (handles nix store paths)
         local function get_plugin_name(trace)
           -- If snacks detected a plugin and it's not a nix store hash, use it
@@ -134,16 +156,11 @@
             })
           end
 
-          -- Calculate startup time if available
-          local startup_time_ms = nil
-          if vim.g._profiler_start_time then
-            startup_time_ms = (vim.uv.hrtime() - vim.g._profiler_start_time) / 1e6
-          end
-
           return {
             timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
-            event = vim.env.PROF_EVENT or "UIEnter",
-            startup_time_ms = startup_time_ms,
+            event = startup_profile.event,
+            endpoint = startup_profile.endpoint,
+            startup_time_ms = startup_profile.time_ms,
             total_trace_time_ms = total_time / 1e6,
             trace_count = #traces,
             traces = traces_list,
@@ -163,8 +180,7 @@
           return false
         end
 
-        -- Export to Markdown format
-        local function export_markdown(data, path)
+        local function render_markdown(data)
           local lines = {
             "# Neovim Profiler Report",
             "",
@@ -173,7 +189,7 @@
           }
 
           if data.startup_time_ms then
-            table.insert(lines, ("Startup time: %.2f ms"):format(data.startup_time_ms))
+            table.insert(lines, ("Config start to %s: %.2f ms"):format(data.endpoint, data.startup_time_ms))
           end
           table.insert(lines, ("Total trace time: %.2f ms"):format(data.total_trace_time_ms))
           table.insert(lines, ("Total traces: %d"):format(data.trace_count))
@@ -199,7 +215,11 @@
             table.insert(lines, ("| %.3f | %d | %s |"):format(p.time_ms, p.count, p.name))
           end
 
-          local content = table.concat(lines, "\n")
+          return table.concat(lines, "\n")
+        end
+
+        local function export_markdown(data, path)
+          local content = render_markdown(data)
           local file = io.open(path, "w")
           if file then
             file:write(content)
@@ -257,37 +277,10 @@
               vim.notify("Failed to write: " .. path, vim.log.levels.ERROR)
             end
           else
-            -- Open in scratch buffer (markdown only)
-            local lines = {}
-            table.insert(lines, "# Neovim Profiler Report")
-            table.insert(lines, "")
-            table.insert(lines, ("Generated: %s"):format(data.timestamp))
-            if data.startup_time_ms then
-              table.insert(lines, ("Startup time: %.2f ms"):format(data.startup_time_ms))
-            end
-            table.insert(lines, ("Total traces: %d"):format(data.trace_count))
-            table.insert(lines, "")
-            table.insert(lines, "## Top Functions by Time")
-            table.insert(lines, "")
-            table.insert(lines, "| Time (ms) | Count | Name | Location |")
-            table.insert(lines, "|-----------|-------|------|----------|")
-            for _, trace in ipairs(data.traces) do
-              table.insert(lines, ("| %.3f | %d | `%s` | %s |"):format(
-                trace.time_ms, trace.count, trace.name, trace.location
-              ))
-            end
-            table.insert(lines, "")
-            table.insert(lines, "## Summary by Plugin")
-            table.insert(lines, "")
-            table.insert(lines, "| Time (ms) | Calls | Plugin |")
-            table.insert(lines, "|-----------|-------|--------|")
-            for _, p in ipairs(data.by_plugin) do
-              table.insert(lines, ("| %.3f | %d | %s |"):format(p.time_ms, p.count, p.name))
-            end
             Snacks.scratch({
               ft = "markdown",
               name = "Profiler Report",
-              content = table.concat(lines, "\n"),
+              content = render_markdown(data),
             })
           end
 
@@ -333,70 +326,6 @@
           complete = "file",
           desc = "Export profiler results as JSON (! for auto-filename)",
         })
-
-        -- Auto-export when PROF_OUTPUT is set (for automation)
-        -- PROF_OUTPUT: path to output file
-        -- PROF_FORMAT: md, json, or both (default: json)
-        -- PROF_AUTO_QUIT: if set, quit nvim after export
-        if vim.env.PROF and vim.env.PROF_OUTPUT then
-          local function auto_export()
-            vim.schedule(function()
-              -- Prevent double export
-              if vim.g._profiler_auto_exported then return end
-              vim.g._profiler_auto_exported = true
-
-              local format = vim.env.PROF_FORMAT or "json"
-              local output = vim.env.PROF_OUTPUT
-              profiler_export({
-                file = output,
-                format = format,
-                limit = 200,
-              })
-              if vim.env.PROF_AUTO_QUIT then
-                vim.cmd("qa!")
-              end
-            end)
-          end
-
-          -- Hook to the profiling end event
-          -- Note: UIEnter doesn't fire in headless mode, so we use VimEnter
-          -- with a delay to allow plugins to load
-          local event = vim.env.PROF_EVENT
-          if event == "deferred" then
-            -- For deferred, wait for DeferredUIEnter (lz.n lazy loads)
-            -- Fall back to timer if in headless mode
-            vim.api.nvim_create_autocmd("User", {
-              pattern = "DeferredUIEnter",
-              once = true,
-              callback = auto_export,
-            })
-            if vim.g.lz_n_did_deferred_ui_enter then
-              auto_export()
-            elseif vim.fn.has("gui_running") == 0 and vim.fn.has("nvim") == 1 then
-              -- Fallback timer for headless mode (DeferredUIEnter won't fire)
-              vim.defer_fn(function()
-                -- Only run if DeferredUIEnter hasn't fired yet
-                if vim.g._profiler_auto_exported then return end
-                auto_export()
-              end, 3000) -- 3 second fallback for headless
-            end
-          elseif event == "lazy" then
-            vim.api.nvim_create_autocmd("User", {
-              pattern = "VeryLazy",
-              once = true,
-              callback = auto_export,
-            })
-          else
-            -- Default: use VimEnter with a small delay (works in headless)
-            vim.api.nvim_create_autocmd("VimEnter", {
-              once = true,
-              callback = function()
-                -- Small delay to ensure profiler has captured startup
-                vim.defer_fn(auto_export, 100)
-              end,
-            })
-          end
-        end
       '';
 
   plugins = {

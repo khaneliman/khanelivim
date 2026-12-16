@@ -1,9 +1,11 @@
 import argparse
+import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import termios
 from datetime import datetime
 from pathlib import Path
 
@@ -25,52 +27,50 @@ def get_baseline_file(event, profile="default"):
     return baseline_path
 
 
-def build_command_for_profile(profile):
-    """Build command for a profile without requiring .#profile attrs"""
-    if profile == "default":
-        return "nix build --no-link --print-out-paths .#default"
-    expr = (
-        "let f = builtins.getFlake (toString ./.); "
-        "in (f.lib.mkNixvimPackage { "
-        f'system = builtins.currentSystem; profile = "{profile}"; '
-        "})"
-    )
-    return f"nix build --impure --no-link --print-out-paths --expr '{expr}'"
-
-
-def run_command(cmd, env=None):
-    """Run command and return output"""
-    merged_env = os.environ.copy()
-    if env:
-        merged_env.update(env)
-    try:
-        result = subprocess.run(
-            cmd,
-            shell=True,
-            capture_output=True,
-            text=True,
-            check=True,
-            env=merged_env,
-        )
-        return result.stdout.strip()
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Error running command:[/red] {cmd}")
-        console.print(f"[red]stderr:[/red] {e.stderr}")
-        return None
-
-
 def build_nvim(profile="default", package=None):
-    """Build nixvim and return path to nvim binary"""
-    profile_label = f" ({profile})" if profile != "default" else ""
-    console.print(f"[blue]Building khanelivim{profile_label}...[/blue]")
-    if package:
-        nixvim_path = run_command(f"nix build --no-link --print-out-paths {package}")
+    """Build nixvim and return the path to the editor."""
+    command = ["nix", "build", "--no-link", "--print-out-paths"]
+    if package or profile == "default":
+        command.append(package or ".#default")
     else:
-        nixvim_path = run_command(build_command_for_profile(profile))
-    if not nixvim_path:
-        console.print("[red]Failed to build nixvim[/red]")
-        sys.exit(1)
-    return Path(nixvim_path) / "bin" / "nvim", profile
+        expression = (
+            "let f = builtins.getFlake (toString ./.); "
+            "in f.lib.mkNixvimPackage { "
+            f'system = builtins.currentSystem; profile = "{profile}"; }}'
+        )
+        command.extend(["--impure", "--expr", expression])
+    console.print(f"[blue]Building khanelivim ({package or profile})...[/blue]")
+    try:
+        path = subprocess.check_output(command, text=True).strip()
+    except subprocess.CalledProcessError:
+        sys.exit("Failed to build nixvim")
+    return Path(path) / "bin" / "nvim"
+
+
+def reset_terminal_modes():
+    # termios does not reset mouse, focus, paste, keypad or screen modes.
+    output = sys.stdout if sys.stdout.isatty() else sys.stderr
+    if output.isatty():
+        output.write(
+            "\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2004l"
+            "\x1b[?1l\x1b>\x1b[0m\x1b[?1049l\x1b[?25h"
+        )
+        output.flush()
+
+
+def stop_editor(editor, tty):
+    # Give Neovim a chance to leave its alternate screen and reset input modes.
+    editor.terminate()
+    try:
+        editor.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        editor.kill()
+        editor.wait(timeout=2)
+    finally:
+        if tty is not None:
+            termios.tcsetattr(sys.stdin, termios.TCSANOW, tty)
+            if editor.returncode is None or editor.returncode < 0:
+                reset_terminal_modes()
 
 
 def run_profile(nvim_bin, output_path, event="ui", interactive=False):
@@ -83,51 +83,45 @@ def run_profile(nvim_bin, output_path, event="ui", interactive=False):
         "PROF_AUTO_QUIT": "1",
     }
 
-    merged_env = {**os.environ, **env}
-
+    output_path.unlink(missing_ok=True)
+    cmd = [
+        str(nvim_bin),
+        "-i",
+        "NONE",
+        "-n",
+        "-c",
+        "if !exists(':ProfilerExportJson') | cquit 1 | endif",
+    ]
     if interactive:
-        # Run nvim in terminal - user sees it, auto-quits after profile
         console.print("[dim]Starting nvim (will auto-quit after profiling)...[/dim]")
-        result = subprocess.run(
-            [str(nvim_bin)],
-            env=merged_env,
-            check=False,
-        )
-    elif event == "ui":
-        # Headless for VimEnter - fast, no display needed
-        cmd = f"timeout 10 {nvim_bin} --headless"
-        result = subprocess.run(
-            cmd,
-            shell=True,
-            capture_output=True,
-            text=True,
-            env=merged_env,
-            check=False,
-        )
     else:
-        # xvfb for deferred/lazy events that need UIEnter
-        cmd = f"timeout 20 xvfb-run -a {nvim_bin}"
-        result = subprocess.run(
-            cmd,
-            shell=True,
-            capture_output=True,
-            text=True,
-            env=merged_env,
-            check=False,
-        )
+        cmd.append("--headless")
 
-    # Check if output file was created
-    if output_path.exists():
-        return True
-
-    # If headless didn't work, the profiler might not have
-    # triggered Try reading any error
-    if result.returncode != 0:
+    tty = termios.tcgetattr(sys.stdin) if interactive and sys.stdin.isatty() else None
+    output = None if interactive else subprocess.DEVNULL
+    editor = subprocess.Popen(
+        cmd, stdout=output, stderr=output, env={**os.environ, **env}
+    )
+    try:
+        editor.wait(timeout=20)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+        stop_editor(editor, tty)
+        if isinstance(error, KeyboardInterrupt):
+            raise
         console.print(
-            f"[yellow]Warning: nvim exited with code {result.returncode}[/yellow]"
+            f"[red]Timed out after {error.timeout}s waiting for {event} profiling. "
+            "Check Neovim startup errors and that the package provides "
+            ":ProfilerExportJson.[/red]"
         )
+        return False
 
-    return output_path.exists()
+    if editor.returncode != 0 or not output_path.is_file():
+        console.print(
+            f"[red]Neovim exited with code {editor.returncode} without a "
+            "successful export. Check startup errors and :ProfilerExportJson.[/red]"
+        )
+        return False
+    return True
 
 
 def load_profile(path):
@@ -148,6 +142,7 @@ def average_profiles(profiles):
     avg = {
         "timestamp": datetime.now().astimezone().isoformat(),
         "event": profiles[0].get("event", "unknown"),
+        "endpoint": profiles[0].get("endpoint"),
         "iterations": len(profiles),
         "startup_time_ms": 0,
         "total_trace_time_ms": 0,
@@ -255,10 +250,10 @@ def print_profile_summary(profile, title="Profile Summary"):
     console.print(f"\n[bold blue]=== {title} ===[/bold blue]")
 
     if profile.get("startup_time_ms"):
-        console.print(
-            f"Startup time: [green]{profile['startup_time_ms']:.2f}ms[/green]"
-        )
-    console.print(f"Event: {profile.get('event', 'unknown')}")
+        endpoint = profile.get("endpoint")
+        label = f"Config start to {endpoint}" if endpoint else "Reported time"
+        console.print(f"{label}: [green]{profile['startup_time_ms']:.2f}ms[/green]")
+    console.print(f"Requested event: {profile.get('event', 'unknown')}")
     console.print(f"Total trace time: {profile.get('total_trace_time_ms', 0):.2f}ms")
 
     # Plugin table
@@ -334,7 +329,7 @@ def main():
         "--event",
         choices=["ui", "deferred", "lazy"],
         default="ui",
-        help="Profiling event (default: ui, uses VimEnter)",
+        help="Profiling event (default: ui; lazy is an alias for deferred)",
     )
     parser.add_argument(
         "--profile",
@@ -366,26 +361,34 @@ def main():
         help="Run nvim interactively in terminal (for accurate profiling)",
     )
     args = parser.parse_args()
+    if args.profile == "minimal" and not args.package:
+        parser.error(
+            "minimal has no profiler exporter; use --profile basic or standard"
+        )
+    if args.event == "lazy":
+        args.event = "deferred"
 
-    # Set default iterations based on whether we're doing baseline
+    if args.event == "deferred" and not args.interactive:
+        if args.baseline or args.compare:
+            parser.error("deferred baselines and comparisons require -i (a terminal)")
+        console.print(
+            "[yellow]Headless deferred traces use a timer, not UI startup timing.[/yellow]"
+        )
+
     if args.iterations is None:
         args.iterations = 10 if args.baseline else 5
 
-    # Ensure cache directory exists
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    runs_dir = CACHE_DIR / "runs"
-    runs_dir.mkdir(exist_ok=True)
+    if args.iterations < 1:
+        parser.error("--iterations must be positive")
 
-    # Build nvim
-    selected_profile = args.profile
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    profile = args.profile
     if args.package:
-        selected_profile = "default"
-    nvim_bin, profile = build_nvim(
-        profile=selected_profile,
-        package=args.package,
-    )
+        # Key by the requested ref, not the store path that changes on rebuild.
+        profile = "package-" + hashlib.sha256(args.package.encode()).hexdigest()[:16]
+    nvim_bin = build_nvim(args.profile, args.package)
     console.print(f"[green]Built:[/green] {nvim_bin}")
-    console.print(f"[blue]Profile:[/blue] {profile}")
+    console.print(f"[blue]Profile:[/blue] {args.package or args.profile}")
 
     # Run profiling iterations
     console.print(
@@ -394,7 +397,7 @@ def main():
     )
 
     profiles = []
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(dir=CACHE_DIR) as tmpdir:
         for i in range(args.iterations):
             output_path = Path(tmpdir) / f"profile_{i}.json"
             console.print(f"  Iteration {i + 1}...", end=" ")
@@ -406,25 +409,14 @@ def main():
                 interactive=args.interactive,
             )
 
-            if success and output_path.exists():
-                profile_data = load_profile(output_path)
-                if profile_data:
-                    profiles.append(profile_data)
-                    startup = profile_data.get("startup_time_ms", 0)
-                    console.print(f"[green]{startup:.2f}ms[/green]")
-                else:
-                    console.print("[yellow]parse error[/yellow]")
-            else:
-                console.print("[red]failed[/red]")
-
-    if len(profiles) == 0:
-        console.print("[red]No successful profiles captured[/red]")
-        console.print(
-            "[yellow]Note: Profiling requires nvim to run with "
-            "a display. Try running in a terminal with a display "
-            "available, or use --interactive mode.[/yellow]"
-        )
-        sys.exit(1)
+            if not success:
+                sys.exit(1)
+            profile_data = load_profile(output_path)
+            if not profile_data:
+                sys.exit(1)
+            profiles.append(profile_data)
+            startup = profile_data.get("startup_time_ms", 0)
+            console.print(f"[green]{startup:.2f}ms[/green]")
 
     # Handle single vs multiple iterations
     if len(profiles) == 1:
@@ -444,9 +436,7 @@ def main():
     timestamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
     output_dir = args.output or CACHE_DIR
 
-    if args.output:
-        output_dir = args.output
-        output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     profile_path = output_dir / f"profile-{profile}-{timestamp}.json"
     with open(profile_path, "w") as f:
@@ -454,17 +444,23 @@ def main():
     console.print(f"\n[green]Profile saved:[/green] {profile_path}")
 
     # Handle baseline
+    baseline_event = args.event if args.interactive else f"{args.event}-headless"
+    baseline_file = get_baseline_file(baseline_event, profile)
     if args.baseline:
-        baseline_file = get_baseline_file(args.event, profile)
         with open(baseline_file, "w") as f:
             json.dump(averaged, f, indent=2)
         console.print(f"[green]Baseline saved:[/green] {baseline_file}")
 
     # Handle comparison
     if args.compare:
-        baseline_file = get_baseline_file(args.event, profile)
         if baseline_file.exists():
             baseline = load_profile(baseline_file)
+            if baseline and baseline.get("endpoint") != averaged.get("endpoint"):
+                console.print(
+                    "[yellow]Baseline uses a different timing interval. "
+                    "Run again with --baseline instead of --compare.[/yellow]"
+                )
+                return
             if baseline:
                 diff = compare_profiles(baseline, averaged)
                 if diff:
@@ -477,10 +473,8 @@ def main():
                     console.print(f"[green]Diff saved:[/green] {diff_path}")
         else:
             console.print(
-                f"[yellow]No baseline found for profile "
-                f"'{profile}' event '{args.event}'. "
-                f"Run with --baseline --profile {profile} "
-                f"--event {args.event} first.[/yellow]"
+                "[yellow]No matching baseline found. "
+                "Run again with --baseline instead of --compare.[/yellow]"
             )
 
 

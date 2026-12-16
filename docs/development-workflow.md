@@ -96,6 +96,27 @@ nix run .#profile -- -i --baseline --event deferred
 nix run .#profile -- -i --compare --event deferred
 ```
 
+With `-i`, timing starts at the early configuration hook, before Snacks starts
+tracing. It stops after the `UIEnter` handlers (default) or, with
+`--event deferred`, after `DeferredUIEnter` loads deferred plugins. This
+excludes process launch and report generation. In JSON, `event` is the requested
+event and `endpoint` names the actual stop point. `lazy` is an alias for
+`deferred` and shares its baseline.
+
+Without `-i`, Neovim runs headless. The default measures through `VimEnter` and
+uses a separate baseline. Deferred traces fall back to a three-second timer, not
+UI startup, so deferred baselines and comparisons require `-i`.
+
+Baselines are separate for each preset or explicit `--package` reference. Use
+the same reference to compare rebuilds. Recreate older baselines that lack an
+`endpoint` before comparing.
+
+The `minimal` profile has no profiler exporter. Use `--profile basic` or a
+larger profile, or override the preset with `--package` pointing to a build with
+the exporter. After a 20-second timeout, the runner gives Neovim two seconds to
+exit before forcing it to stop and restoring the terminal. Check for startup
+errors and confirm that `:ProfilerExportJson` exists in that build.
+
 The current target is to keep deferred startup under roughly `800ms`, and new
 plugins that add meaningful startup cost should usually be lazy-loaded.
 
