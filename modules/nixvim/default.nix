@@ -11,14 +11,14 @@ in
     ))
     ++ [
       # keep-sorted start
-      ../khanelivim
+      (lib.getFile "modules/khanelivim")
+      (lib.modules.importApply ./lua.nix lib)
       ./autocommands.nix
       ./dependencies.nix
       ./diagnostics.nix
       ./ft.nix
       ./keymappings.nix
       ./lsp.nix
-      ./lua.nix
       ./nightly.nix
       ./options.nix
       ./performance.nix

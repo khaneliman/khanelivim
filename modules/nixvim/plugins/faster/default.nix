@@ -15,10 +15,6 @@ in
     ./keymaps.nix
   ];
 
-  extraFiles."lua/khanelivim/faster.lua" = lib.mkIf config.plugins.faster.enable {
-    source = ../../lua/khanelivim/faster.lua;
-  };
-
   plugins = {
     faster = {
       # faster.nvim documentation

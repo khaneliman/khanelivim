@@ -1,4 +1,5 @@
-_: {
+{ self, ... }:
+{
   perSystem =
     {
       pkgs,
@@ -8,7 +9,7 @@ _: {
     {
       apps.profile =
         let
-          profilerScript = builtins.readFile ./scripts/profile_nvim.py;
+          profilerScript = builtins.readFile (self.lib.getFile "flake/apps/scripts/profile_nvim.py");
           profiler = pkgs.writers.writePython3Bin "profile-nvim" {
             flakeIgnore = [ "E501" ];
             libraries = [ pkgs.python3Packages.rich ];

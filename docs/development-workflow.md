@@ -66,6 +66,9 @@ When changing the repo itself:
 
 - keep edits modular
 - prefer semantic `khanelivim.*` options over one-off plugin hacks
+- use `lib.getFile` with a repository-root path for shared files instead of
+  walking up from a plugin directory; register shared Lua in
+  `modules/nixvim/lua.nix`
 - use the generated init as the runtime source of truth when debugging behavior
 
 If you are debugging Neovim runtime behavior, inspect `nixvim-print-init` output

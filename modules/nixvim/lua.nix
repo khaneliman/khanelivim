@@ -1,5 +1,13 @@
-{ lib, ... }:
+lib:
+{ config, ... }:
 let
+  runtimeLua = [
+    "lua/khanelivim/autoformat.lua"
+    "lua/khanelivim/tooling_info.lua"
+    "lua/khanelivim/web_tools.lua"
+  ]
+  ++ lib.optional config.plugins.faster.enable "lua/khanelivim/faster.lua";
+
   runtimeFiletypes = [
     "gd"
     "gdscript3"
@@ -24,11 +32,9 @@ in
 {
   extraFiles = lib.mkMerge [
     (lib.listToAttrs (map mkRuntimeFiletype runtimeFiletypes))
-    {
-      "lua/khanelivim/autoformat.lua".source = ./lua/khanelivim/autoformat.lua;
-      "lua/khanelivim/tooling_info.lua".source = ./lua/khanelivim/tooling_info.lua;
-      "lua/khanelivim/web_tools.lua".source = ./lua/khanelivim/web_tools.lua;
-    }
+    (lib.genAttrs runtimeLua (name: {
+      source = lib.getFile "modules/nixvim/${name}";
+    }))
   ];
 
   # Just a small boolean function to convert a boolean to a string

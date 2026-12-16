@@ -5,6 +5,11 @@
   ...
 }:
 let
+  projectLib = inputs.nixpkgs.lib.extend (
+    _: _: {
+      getFile = relativePath: ../. + "/${relativePath}";
+    }
+  );
   inputPatches = import ./input-patches.nix { inherit inputs lib; };
 
   mkNixvimConfig =
@@ -27,13 +32,12 @@ let
         pkgs = nixvimPkgs;
         inputName = "nixvim";
       };
-      nixvimLib =
-        (inputs.nixpkgs.lib.extend (
-          import "${nixvimSource}/lib/overlay.internal.nix" { flake = inputs.nixvim; }
-        )).nixvim;
+      extendedLib = projectLib.extend (
+        import "${nixvimSource}/lib/overlay.internal.nix" { flake = inputs.nixvim; }
+      );
       hasNixvimPackages = lib.hasAttr system inputs.nixvim.packages;
     in
-    nixvimLib.evalNixvim {
+    extendedLib.nixvim.evalNixvim {
       inherit system;
 
       extraSpecialArgs = {
@@ -85,8 +89,12 @@ in
   };
 
   flake = {
-    nixvimModules.default = ../modules/nixvim;
+    # Bind repository paths here, not against a consuming flake's getFile.
+    nixvimModules.default = import (projectLib.getFile "modules/nixvim") {
+      lib = projectLib;
+    };
     lib = {
+      inherit (projectLib) getFile;
       inherit mkNixvimConfig;
       mkNixvimPackage = args: (mkNixvimConfig args).config.build.package;
       mkNixvimTest = args: (mkNixvimConfig args).config.build.test;
