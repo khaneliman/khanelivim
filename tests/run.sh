@@ -20,11 +20,8 @@ esac
 if [[ -n ${2:-} ]]; then
     package=$(realpath "$2")
 else
-    package=$(PROFILE="$profile" nix build --no-link --no-write-lock-file --print-out-paths --impure --expr '
-    (builtins.getFlake (toString ./.)).lib.mkNixvimPackage {
-      system = builtins.currentSystem;
-      profile = builtins.getEnv "PROFILE";
-    }')
+    package=$(nix build --no-link --no-write-lock-file --print-out-paths \
+        --file local.nix package --argstr profile "$profile")
 fi
 
 cache=${XDG_CACHE_HOME:-"$PWD/.planning"}

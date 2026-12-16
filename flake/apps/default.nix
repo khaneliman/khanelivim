@@ -11,18 +11,12 @@ _: {
     _module.args.profileBuildCommandPython = /* Python */ ''
       def build_command_for_profile(profile):
           """Build command for a profile without requiring .#profile attrs"""
+          command = ["nix", "build", "--no-link", "--print-out-paths"]
           if profile == "default":
-              return "nix build --no-link --print-out-paths .#default"
-          expr = (
-              "let f = builtins.getFlake (toString ./.); "
-              "in (f.lib.mkNixvimPackage { "
-              f"system = builtins.currentSystem; profile = \"{profile}\"; "
-              "})"
-          )
-          return (
-              "nix build --impure --no-link --print-out-paths --expr "
-              f"'{expr}'"
-          )
+              return command + [".#default"]
+          return command + [
+              "--file", "local.nix", "package", "--argstr", "profile", profile
+          ]
     '';
   };
 }

@@ -33,12 +33,9 @@ def build_nvim(profile="default", package=None):
     if package or profile == "default":
         command.append(package or ".#default")
     else:
-        expression = (
-            "let f = builtins.getFlake (toString ./.); "
-            "in f.lib.mkNixvimPackage { "
-            f'system = builtins.currentSystem; profile = "{profile}"; }}'
+        command.extend(
+            ["--file", "local.nix", "package", "--argstr", "profile", profile]
         )
-        command.extend(["--impure", "--expr", expression])
     console.print(f"[blue]Building khanelivim ({package or profile})...[/blue]")
     try:
         path = subprocess.check_output(command, text=True).strip()

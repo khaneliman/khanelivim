@@ -61,8 +61,7 @@ class PluginGeneratorTests(unittest.TestCase):
             self.assertIn(f"plugins.{name}.enable = true;", result.stdout)
 
         expression = """
-          let
-            flake = builtins.getFlake (toString ./.);
+          flake: let
             base = flake.lib.mkNixvimConfig { system = builtins.currentSystem; };
             dir = builtins.toPath (builtins.getEnv "PLUGIN_DIR");
             names = builtins.attrNames (builtins.readDir dir);
@@ -93,7 +92,10 @@ class PluginGeneratorTests(unittest.TestCase):
                 "--no-write-lock-file",
                 "--impure",
                 "--json",
-                "--expr",
+                "--file",
+                "local.nix",
+                "flake",
+                "--apply",
                 expression,
             ],
             cwd=GENERATOR.parents[2],

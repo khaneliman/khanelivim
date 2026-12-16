@@ -61,16 +61,12 @@ plugins are enabled?"
 Build and run the `debug` profile from a local checkout:
 
 ```bash
-nix build --impure --expr '
-let
-  f = builtins.getFlake (toString ./.);
-in
-  f.lib.mkNixvimPackage {
-    system = builtins.currentSystem;
-    profile = "debug";
-  }'
+nix build --file local.nix package --argstr profile debug
 ./result/bin/nvim
 ```
+
+Like `nix build .#default`, this includes edits to tracked files but skips
+untracked files. Add new modules to Git before building.
 
 ## Home Manager Example
 

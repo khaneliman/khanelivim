@@ -13,7 +13,6 @@ _: {
           pkgs.writers.writePython3Bin "check-duplicates" { } /* Python */ ''
             import os
             import re
-            import shlex
             import subprocess
             import sys
             from pathlib import Path
@@ -21,10 +20,9 @@ _: {
 
             def run_command(cmd):
                 """Run command and return output"""
-                args = shlex.split(cmd) if isinstance(cmd, str) else cmd
                 try:
                     result = subprocess.run(
-                        args, capture_output=True, text=True, check=True
+                        cmd, capture_output=True, text=True, check=True
                     )
                     return result.stdout.strip()
                 except subprocess.CalledProcessError as e:
