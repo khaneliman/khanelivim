@@ -1,4 +1,16 @@
 _: _final: prev: {
+  # Remove once nixpkgs-unstable includes https://github.com/NixOS/nixpkgs/pull/607284.
+  # The wheel ships cmakelang-0.6.13.dist-info, so pythonMetadataCheckPhase rejects pname "cmake-format".
+  cmake-format = prev.cmake-format.overrideAttrs {
+    pname = "cmakelang";
+  };
+
+  # Remove once nixpkgs-unstable includes https://github.com/NixOS/nixpkgs/pull/606829.
+  # nixd 2.9.4 fails against LLVM 23's ParseCommandLineOptions signature.
+  nixd = prev.nixd.override {
+    llvmPackages = prev.llvmPackages_21;
+  };
+
   vscode-extensions = prev.vscode-extensions // {
     vscjava = prev.vscode-extensions.vscjava // {
       vscode-java-test = prev.vscode-extensions.vscjava.vscode-java-test.overrideAttrs {
