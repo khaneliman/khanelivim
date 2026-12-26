@@ -54,11 +54,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798157124,
-        "narHash": "sha256-lNLlKE3y/xseZ9WueeSBBppyIiW+XGXxyeGi5Da2+WE=",
+        "lastModified": 1798243482,
+        "narHash": "sha256-U3+D5iIiaHvM1q4b9miuvpH0IPDt9QUiuNFxZ2JLJZk=",
         "owner": "nix-community",
         "repo": "neovim-nightly-overlay",
-        "rev": "fa519f714f34c5d32c4ef4099327708e8eceb3ad",
+        "rev": "a8b728d4f0add101363f1efe38917a7da7ca7743",
         "type": "github"
       },
       "original": {
@@ -70,11 +70,11 @@
     "neovim-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798122338,
-        "narHash": "sha256-69uQ8t+E5Xl2/vd78ZSYvZ1ur4VCMOxzI1TSCuZZZVs=",
+        "lastModified": 1798241506,
+        "narHash": "sha256-229gSBwglI1dAppUI4+ft5Tw/CpA0XXKGcTYUkXFwE8=",
         "owner": "neovim",
         "repo": "neovim",
-        "rev": "5db9fe91629e6ea103c2836f4600da2893f9c7d7",
+        "rev": "0a0ed4e8a58d1bad588733f80dc6f421bdacb7f2",
         "type": "github"
       },
       "original": {
@@ -201,11 +201,11 @@
         "rustowl": "rustowl"
       },
       "locked": {
-        "lastModified": 1798173493,
-        "narHash": "sha256-eHy4dhDH1vXDmeehviZqS9yoUbCTOZ+Pz9kJkRsfz2U=",
+        "lastModified": 1798259841,
+        "narHash": "sha256-CtqmcWDkBrueT8v0Od9dV8TBpHWZstRokx+2BJ5zT2c=",
         "owner": "nix-community",
         "repo": "rustowl-flake",
-        "rev": "cd7a5fef8586a504caf40a80c63d2702ea479c5d",
+        "rev": "91943b27d17cccc125caca9fbd44bd5b48bdc906",
         "type": "github"
       },
       "original": {
