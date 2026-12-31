@@ -1,11 +1,5 @@
 _: final: prev:
 {
-  # Remove once nixpkgs-unstable includes https://github.com/NixOS/nixpkgs/pull/607284.
-  # The wheel ships cmakelang-0.6.13.dist-info, so pythonMetadataCheckPhase rejects pname "cmake-format".
-  cmake-format = prev.cmake-format.overrideAttrs {
-    pname = "cmakelang";
-  };
-
   vscode-extensions = prev.vscode-extensions // {
     vscjava = prev.vscode-extensions.vscjava // {
       vscode-java-test = prev.vscode-extensions.vscjava.vscode-java-test.overrideAttrs {
