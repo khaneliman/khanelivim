@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  withoutPluginDeps,
   ...
 }:
 {
@@ -15,13 +16,7 @@
       # See: https://github.com/yetone/avante.nvim
       enable = builtins.elem "avante" config.khanelivim.ai.plugins;
 
-      packageDecorator = lib.mkIf config.plugins.img-clip.enable (
-        pkg:
-        pkg.overrideAttrs (old: {
-          dependencies = builtins.filter (d: (d.pname or "") != "img-clip.nvim") (old.dependencies or [ ]);
-          doCheck = false;
-        })
-      );
+      packageDecorator = lib.mkIf config.plugins.img-clip.enable (withoutPluginDeps [ "img-clip.nvim" ]);
 
       lazyLoad.settings = {
         before.__raw = lib.mkIf (config.plugins.img-clip.enable && config.plugins.lz-n.enable) ''

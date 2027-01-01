@@ -1,23 +1,16 @@
 {
   config,
   lib,
+  withoutPluginDeps,
   ...
 }:
-let
-  stripDap =
-    pkg:
-    pkg.overrideAttrs (old: {
-      dependencies = builtins.filter (d: (d.pname or "") != "nvim-dap") (old.dependencies or [ ]);
-      doCheck = false;
-    });
-in
 {
   plugins = {
     dap-ui = {
       # nvim-dap-ui documentation
       # See: https://github.com/rcarriga/nvim-dap-ui
       enable = config.khanelivim.debugging.ui == "dap-ui";
-      packageDecorator = stripDap;
+      packageDecorator = withoutPluginDeps [ "nvim-dap" ];
 
       lazyLoad.settings = {
         before.__raw = lib.mkIf config.plugins.lz-n.enable ''

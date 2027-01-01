@@ -2,16 +2,9 @@
   config,
   lib,
   pkgs,
+  withoutPluginDeps,
   ...
 }:
-let
-  stripDap =
-    pkg:
-    pkg.overrideAttrs (old: {
-      dependencies = builtins.filter (d: (d.pname or "") != "nvim-dap") (old.dependencies or [ ]);
-      doCheck = false;
-    });
-in
 {
   imports = [
     ./bash.nix
@@ -338,7 +331,7 @@ in
     };
     dap-python = {
       inherit (config.plugins.dap) enable;
-      packageDecorator = stripDap;
+      packageDecorator = withoutPluginDeps [ "nvim-dap" ];
       lazyLoad.settings.lazy = true;
     };
 

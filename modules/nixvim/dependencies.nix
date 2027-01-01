@@ -4,6 +4,16 @@
   ...
 }:
 {
+  # The editor supplies these dependencies separately from the plugin package.
+  _module.args.withoutPluginDeps =
+    names: pkg:
+    pkg.overrideAttrs (old: {
+      dependencies = builtins.filter (dep: !builtins.elem (dep.pname or "") names) (
+        old.dependencies or [ ]
+      );
+      doCheck = false;
+    });
+
   extraLuaPackages =
     ps:
     lib.optionals

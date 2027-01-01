@@ -1,12 +1,7 @@
-{ config, ... }:
+{ config, withoutPluginDeps, ... }:
 let
   blinkEnabled = config.khanelivim.completion.tool == "blink";
-  stripBlink =
-    pkg:
-    pkg.overrideAttrs (old: {
-      dependencies = builtins.filter (d: (d.pname or "") != "blink.cmp") (old.dependencies or [ ]);
-      doCheck = false;
-    });
+  stripBlink = withoutPluginDeps [ "blink.cmp" ];
   mkBlinkPlugin =
     {
       enable ? true,

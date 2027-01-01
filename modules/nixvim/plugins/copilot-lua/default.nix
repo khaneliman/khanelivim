@@ -2,28 +2,15 @@
   config,
   lib,
   pkgs,
+  withoutPluginDeps,
   ...
 }:
-let
-  stripCopilotDeps =
-    pkg:
-    pkg.overrideAttrs (old: {
-      dependencies = builtins.filter (
-        d:
-        !builtins.elem (d.pname or "") [
-          "copilot.lua"
-          "lualine.nvim"
-        ]
-      ) (old.dependencies or [ ]);
-      doCheck = false;
-    });
-in
 {
   extraPlugins = lib.optionals config.plugins.copilot-lua.enable (
     with pkgs.vimPlugins;
     lib.optionals config.plugins.lualine.enable [
       {
-        plugin = stripCopilotDeps copilot-lualine;
+        plugin = withoutPluginDeps [ "copilot.lua" "lualine.nvim" ] copilot-lualine;
         optional = config.plugins.copilot-lua.lazyLoad.enable && config.plugins.lualine.lazyLoad.enable;
       }
     ]

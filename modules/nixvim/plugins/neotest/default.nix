@@ -5,6 +5,7 @@
   pkgs,
   self,
   system,
+  withoutPluginDeps,
   ...
 }:
 let
@@ -40,21 +41,8 @@ let
       subprocess._khanelivim_runtime_patch = true
       end
   '';
-  stripNeotestDeps =
-    pkg:
-    pkg.overrideAttrs (old: {
-      dependencies = builtins.filter (
-        d:
-        !builtins.elem (d.pname or "") [
-          "neotest"
-          "neovim-tasks"
-          "nvim-dap"
-        ]
-      ) (old.dependencies or [ ]);
-      doCheck = false;
-    });
   mkNeotestPlugin = pkg: {
-    plugin = stripNeotestDeps pkg;
+    plugin = withoutPluginDeps [ "neotest" "neovim-tasks" "nvim-dap" ] pkg;
     optional = config.plugins.neotest.lazyLoad.enable;
   };
   adapterPackNames = [

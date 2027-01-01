@@ -2,19 +2,14 @@
   config,
   lib,
   pkgs,
+  withoutPluginDeps,
   ...
 }:
 let
   remoteGit =
     config.plugins.blink-cmp-git.enable && config.khanelivim.integrations.accountBacked.enable;
-  stripBlink =
-    pkg:
-    pkg.overrideAttrs (old: {
-      dependencies = builtins.filter (d: (d.pname or "") != "blink.cmp") (old.dependencies or [ ]);
-      doCheck = false;
-    });
   mkBlinkExtraPlugin = pkg: {
-    plugin = stripBlink pkg;
+    plugin = withoutPluginDeps [ "blink.cmp" ] pkg;
     optional = config.plugins.blink-cmp.lazyLoad.enable;
   };
 in
