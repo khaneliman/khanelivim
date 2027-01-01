@@ -15,7 +15,14 @@ local function check_discovery()
 	vim.fn.mkdir(root, "p")
 	vim.fn.writefile({ '{"devDependencies":{"jest":"1","vitest":"1"}}' }, root .. "/package.json")
 	local files = require("neotest.lib").files
-	local read = files.read
+	local read, match = files.read, vim.filetype.match
+	local readme, lookups = root .. "/README.md", 0
+	vim.filetype.match = function(opts)
+		if opts.filename == readme then
+			lookups = lookups + 1
+		end
+		return match(opts)
+	end
 	for _, name in ipairs({ "neotest-jest", "neotest-vitest" }) do
 		local adapter = get_adapter(name)
 		local read_manifest = false
@@ -23,11 +30,22 @@ local function check_discovery()
 			read_manifest = true
 			return table.concat(vim.fn.readfile(path), "\n")
 		end
-		assert(not adapter.is_test_file(root .. "/README.md"), name)
+		assert(not adapter.is_test_file(readme), name)
 		assert(not read_manifest, name .. " read package.json for Markdown")
 		assert(adapter.is_test_file(root .. "/widget.test.ts"), name)
 	end
 	files.read = read
+	assert(lookups == 1, "adapters repeated filetype detection")
+	vim.schedule(function()
+		get_adapter("neotest-jest").is_test_file(readme)
+	end)
+	assert(
+		vim.wait(1000, function()
+			return lookups == 2
+		end),
+		"filetype detection was cached across events"
+	)
+	vim.filetype.match = match
 end
 
 local function check_catch2()

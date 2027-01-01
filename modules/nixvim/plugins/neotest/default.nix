@@ -59,7 +59,6 @@ let
       ) adapterPackNames}
     end
   '';
-  luaList = values: "{ ${lib.concatMapStringsSep ", " builtins.toJSON values} }";
   neotestNixPackageUnmodified = lib.attrByPath [ system "neotest-nix" ] null (
     inputs.neotest-nix.packages or { }
   );
@@ -156,137 +155,17 @@ let
       return adapter
     end)()
   '';
-  lazyAdapter =
-    {
-      name,
-      module,
-      filetypes,
-      patterns ? [ ],
-      rootPatterns ? [ ],
-      rootFilePatterns ? [ ],
-      packageJsonPatterns ? [ ],
-      beforeRequire ? "nil",
-      setup ? "nil",
-    }:
-    /* Lua */ ''
-      (function()
-        local spec = {
-          name = "${name}",
-          module = "${module}",
-          filetypes = ${luaList filetypes},
-          patterns = ${luaList patterns},
-          root_patterns = ${luaList rootPatterns},
-          root_file_patterns = ${luaList rootFilePatterns},
-          package_json_patterns = ${luaList packageJsonPatterns},
-          before_require = ${beforeRequire},
-          setup = ${setup},
-        }
-        local filetypes = {}
-        if spec.before_require then
-          spec.before_require()
-        end
-        local module = require(spec.module)
-        local adapter = spec.setup and spec.setup(module) or module
-        local adapter_is_test_file = adapter.is_test_file
-
-        for _, ft in ipairs(spec.filetypes) do
-          filetypes[ft] = true
-        end
-
-        local function matches(path)
-          for _, pattern in ipairs(spec.patterns) do
-            if path:match(pattern) then
-              return true
-            end
-          end
-
-          local ok, ft = pcall(vim.filetype.match, { filename = path })
-          return ok and filetypes[ft] == true
-        end
-
-        local function root(path)
-          if #spec.root_patterns > 0 then
-            local marker = vim.fs.find(spec.root_patterns, { path = path, upward = true })[1]
-            if marker then
-              return vim.fs.dirname(marker)
-            end
-          end
-
-          if #spec.root_file_patterns > 0 then
-            local start = path
-            if vim.fn.isdirectory(start) == 0 then
-              start = vim.fs.dirname(start)
-            end
-
-            local dir = start
-            while dir do
-              local ok, entries = pcall(vim.fn.readdir, dir)
-              if ok then
-                for _, entry in ipairs(entries) do
-                  for _, pattern in ipairs(spec.root_file_patterns) do
-                    if entry:match(pattern) then
-                      return dir
-                    end
-                  end
-                end
-              end
-
-              local parent = vim.fs.dirname(dir)
-              if not parent or parent == dir then
-                break
-              end
-              dir = parent
-            end
-          end
-
-          if #spec.root_patterns > 0 or #spec.root_file_patterns > 0 then
-            return nil
-          end
-
-          if vim.fn.isdirectory(path) == 0 then
-            return vim.fs.dirname(path)
-          end
-
-          return nil
-        end
-
-        local function matches_package_json(project_root)
-          if #spec.package_json_patterns == 0 then
-            return true
-          end
-
-          local package_json = vim.fs.joinpath(project_root, "package.json")
-          local ok, content = pcall(require("neotest.lib").files.read, package_json)
-          if not ok then
-            return false
-          end
-          for _, pattern in ipairs(spec.package_json_patterns) do
-            if content:match(pattern) then
-              return true
-            end
-          end
-
-          return false
-        end
-
-        -- One fixed marker is cheaper to rule out than a filetype lookup.
-        local root_first = #spec.root_patterns == 1 and #spec.root_file_patterns == 0
-        adapter.name = spec.name
-        adapter.is_test_file = function(path)
-          if not root_first and not matches(path) then
-            return false
-          end
-
-          local project_root = root(path)
-          if not project_root or (root_first and not matches(path)) then
-            return false
-          end
-          return matches_package_json(project_root) and adapter_is_test_file(path)
-        end
-
-        return adapter
-      end)()
-    '';
+  jsFiletypes = [
+    "javascript"
+    "javascriptreact"
+    "typescript"
+    "typescriptreact"
+  ];
+  jsTestPatterns = [
+    "%.spec%.[jt]sx?$"
+    "%.test%.[jt]sx?$"
+  ];
+  mkAdapter = spec: ''require("khanelivim.neotest_adapter")(${lib.nixvim.toLuaObject spec})'';
   neotestAdapterPlugins =
     lib.optionals (config.plugins.treesitter.enable && config.plugins.neotest.enable)
       (
@@ -307,6 +186,10 @@ let
       );
 in
 {
+  extraFiles."lua/khanelivim/neotest_adapter.lua" = lib.mkIf config.plugins.neotest.enable {
+    source = ./adapter.lua;
+  };
+
   extraPlugins = lib.mkIf config.plugins.neotest.enable (
     map mkNeotestPlugin (
       (lib.optional neotestNixEnabled neotestNixPackage)
@@ -433,16 +316,15 @@ in
           catch2Adapter
         ]
         ++ lib.optionals neotestNixEnabled [
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-nix";
-            module = "neotest-nix";
             filetypes = [ "nix" ];
             patterns = [ "%.nix$" ];
             rootPatterns = [ "flake.nix" ];
             # discover_eval_checks evaluates the flake to surface generated
             # outputs. eval_outputs widens that beyond `checks` to also pick up
             # home-manager-style test derivations under legacyPackages.test-*.
-            setup = /* Lua */ ''
+            setup.__raw = /* Lua */ ''
               function(module)
                 return module.setup({
                   discover_eval_checks = true,
@@ -456,59 +338,28 @@ in
           })
         ]
         ++ lib.optionals config.plugins.rustaceanvim.enable [
-          (lazyAdapter {
+          (mkAdapter {
             name = "rustaceanvim.neotest";
-            module = "rustaceanvim.neotest";
             filetypes = [ "rust" ];
             patterns = [ "%.rs$" ];
             rootPatterns = [ "Cargo.toml" ];
           })
         ]
         ++ lib.optionals (config.plugins.treesitter.enable && config.plugins.neotest.enable) [
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-bun";
-            module = "neotest-bun";
-            filetypes = [
-              "javascript"
-              "javascriptreact"
-              "typescript"
-              "typescriptreact"
-            ];
-            patterns = [
-              "%.spec%.js$"
-              "%.spec%.jsx$"
-              "%.spec%.ts$"
-              "%.spec%.tsx$"
-              "%.test%.js$"
-              "%.test%.jsx$"
-              "%.test%.ts$"
-              "%.test%.tsx$"
-            ];
+            filetypes = jsFiletypes;
+            patterns = jsTestPatterns;
             rootPatterns = [
               "bun.lock"
               "bun.lockb"
               "bunfig.toml"
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-vitest";
-            module = "neotest-vitest";
-            filetypes = [
-              "javascript"
-              "javascriptreact"
-              "typescript"
-              "typescriptreact"
-            ];
-            patterns = [
-              "%.spec%.js$"
-              "%.spec%.jsx$"
-              "%.spec%.ts$"
-              "%.spec%.tsx$"
-              "%.test%.js$"
-              "%.test%.jsx$"
-              "%.test%.ts$"
-              "%.test%.tsx$"
-            ];
+            filetypes = jsFiletypes;
+            patterns = jsTestPatterns;
             rootPatterns = [
               "package.json"
               "vitest.config.ts"
@@ -518,9 +369,8 @@ in
             ];
             packageJsonPatterns = [ "\"vitest\"" ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-bash";
-            module = "neotest-bash";
             filetypes = [
               "bash"
               "sh"
@@ -534,32 +384,12 @@ in
               "lib"
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-deno";
-            module = "neotest-deno";
-            filetypes = [
-              "javascript"
-              "javascriptreact"
-              "typescript"
-              "typescriptreact"
-            ];
+            filetypes = jsFiletypes;
             patterns = [
-              "[_%.]test%.cjs$"
-              "[_%.]test%.cts$"
-              "[_%.]test%.js$"
-              "[_%.]test%.jsx$"
-              "[_%.]test%.mjs$"
-              "[_%.]test%.mts$"
-              "[_%.]test%.ts$"
-              "[_%.]test%.tsx$"
-              "/test%.cjs$"
-              "/test%.cts$"
-              "/test%.js$"
-              "/test%.jsx$"
-              "/test%.mjs$"
-              "/test%.mts$"
-              "/test%.ts$"
-              "/test%.tsx$"
+              "[/_.]test%.[jt]sx?$"
+              "[/_.]test%.[cm][jt]s$"
             ];
             rootPatterns = [
               "deno.json"
@@ -567,9 +397,8 @@ in
               "import_map.json"
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-dotnet";
-            module = "neotest-dotnet";
             filetypes = [
               "cs"
               "fsharp"
@@ -589,11 +418,10 @@ in
               "%.fsproj$"
               "%.sln$"
             ];
-            setup = "function(module) return module({ dap = { args = { justMyCode = false } } }) end";
+            setup.__raw = "function(module) return module({ dap = { args = { justMyCode = false } } }) end";
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-go";
-            module = "neotest-go";
             filetypes = [ "go" ];
             patterns = [ "_test%.go$" ];
             rootPatterns = [
@@ -601,9 +429,8 @@ in
               "go.sum"
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-java";
-            module = "neotest-java";
             filetypes = [ "java" ];
             patterns = [ "%.java$" ];
             rootPatterns = [
@@ -615,12 +442,12 @@ in
               "settings.gradle"
               "settings.gradle.kts"
             ];
-            beforeRequire = ''
+            beforeRequire.__raw = ''
               function()
                 require("neotest-java.context_holder").update_notification_shown = true
               end
             '';
-            setup = ''
+            setup.__raw = ''
               function(module)
                 return module({
                   junit_jar = "${junitConsoleStandalone}",
@@ -629,48 +456,26 @@ in
               end
             '';
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-jest";
-            module = "neotest-jest";
-            filetypes = [
-              "javascript"
-              "javascriptreact"
-              "typescript"
-              "typescriptreact"
-            ];
+            filetypes = jsFiletypes;
             patterns = [
               "__tests__"
-              "%.e2e%-spec%.coffee$"
-              "%.e2e%-spec%.js$"
-              "%.e2e%-spec%.jsx$"
-              "%.e2e%-spec%.ts$"
-              "%.e2e%-spec%.tsx$"
-              "%.integration%.coffee$"
-              "%.integration%.js$"
-              "%.integration%.jsx$"
-              "%.integration%.ts$"
-              "%.integration%.tsx$"
-              "%.regression%.coffee$"
-              "%.regression%.js$"
-              "%.regression%.jsx$"
-              "%.regression%.ts$"
-              "%.regression%.tsx$"
-              "%.spec%.coffee$"
-              "%.spec%.js$"
-              "%.spec%.jsx$"
-              "%.spec%.ts$"
-              "%.spec%.tsx$"
-              "%.test%.coffee$"
-              "%.test%.js$"
-              "%.test%.jsx$"
-              "%.test%.ts$"
-              "%.test%.tsx$"
-              "%.unit%.coffee$"
-              "%.unit%.js$"
-              "%.unit%.jsx$"
-              "%.unit%.ts$"
-              "%.unit%.tsx$"
-            ];
+            ]
+            ++
+              lib.concatMap
+                (kind: [
+                  "%.${kind}%.coffee$"
+                  "%.${kind}%.[jt]sx?$"
+                ])
+                [
+                  "e2e%-spec"
+                  "integration"
+                  "regression"
+                  "spec"
+                  "test"
+                  "unit"
+                ];
             rootPatterns = [ "package.json" ];
             packageJsonPatterns = [
               "\"jest\""
@@ -678,34 +483,18 @@ in
               "\"ts-jest\""
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-playwright";
-            module = "neotest-playwright";
-            filetypes = [
-              "javascript"
-              "javascriptreact"
-              "typescript"
-              "typescriptreact"
-            ];
-            patterns = [
-              "%.spec%.js$"
-              "%.spec%.jsx$"
-              "%.spec%.ts$"
-              "%.spec%.tsx$"
-              "%.test%.js$"
-              "%.test%.jsx$"
-              "%.test%.ts$"
-              "%.test%.tsx$"
-            ];
+            filetypes = jsFiletypes;
+            patterns = jsTestPatterns;
             rootPatterns = [
               "playwright.config.js"
               "playwright.config.ts"
             ];
-            setup = "function(module) return module.adapter end";
+            setup.__raw = "function(module) return module.adapter end";
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-plenary";
-            module = "neotest-plenary";
             filetypes = [ "lua" ];
             patterns = [
               "_spec%.lua$"
@@ -716,9 +505,8 @@ in
               "lua"
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-python";
-            module = "neotest-python";
             filetypes = [ "python" ];
             patterns = [
               "_test%.py$"
@@ -732,9 +520,8 @@ in
               "setup.cfg"
             ];
           })
-          (lazyAdapter {
+          (mkAdapter {
             name = "neotest-zig";
-            module = "neotest-zig";
             filetypes = [ "zig" ];
             patterns = [ "%.zig$" ];
             rootPatterns = [ "build.zig" ];
