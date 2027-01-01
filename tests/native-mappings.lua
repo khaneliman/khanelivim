@@ -11,6 +11,12 @@ local function run()
 	if profile then
 		eq(vim.fn.exists(":ProfilerExportJson") == 2, profile ~= "minimal", profile .. " profiler")
 		eq(vim.fn.exists(":ConformInfo") == 2, snacks, profile .. " Conform")
+		if profile ~= "minimal" then
+			local parser = vim.treesitter.get_string_parser("const view = <main />;", "tsx")
+			eq(parser:parse()[1]:root():has_error(), false, "TSX parser")
+			local highlights = assert(vim.treesitter.query.get("tsx", "highlights"))
+			eq(vim.list_contains(highlights.captures, "tag.delimiter"), true, "TSX inherits JSX highlights")
+		end
 		if snacks then
 			eq(vim.fn.maparg(" hr", "n") ~= "", profile ~= "standard", profile .. " HTTP client")
 			eq(vim.fn.maparg(" uxa", "n") ~= "", profile ~= "debug", profile .. " Faster")

@@ -1,9 +1,18 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
+  cfg = config.plugins.treesitter;
+  grammars =
+    let
+      inherit (config.khanelivim.performance.treesitter) whitelistMode includedGrammars excludedGrammars;
+      listed = lib.genAttrs (if whitelistMode then includedGrammars else excludedGrammars) (_: true);
+    in
+    lib.filter (g: builtins.hasAttr g.pname listed == whitelistMode) cfg.package.allGrammars;
+
   injectionQueryDir = ./queries/nix/injections;
   injectionQueryFiles =
     path:
@@ -19,7 +28,7 @@ in
 {
 
   # Nix injections
-  extraFiles = lib.mkIf config.plugins.treesitter.enable {
+  extraFiles = lib.mkIf cfg.enable {
     "queries/nix/injections.scm".text = injectionQuery injectionQueryDir;
   };
 
@@ -33,25 +42,21 @@ in
       highlight.enable = true;
       indent.enable = true;
 
-      grammarPackages =
-        let
-          whitelistMode = config.khanelivim.performance.treesitter.whitelistMode;
-          grammarSet = lib.genAttrs (
-            if whitelistMode then
-              config.khanelivim.performance.treesitter.includedGrammars
-            else
-              config.khanelivim.performance.treesitter.excludedGrammars
-          ) (_: true);
-          grammarIsSelected = g: grammarSet.${g.pname} or false;
-        in
-        lib.filter (
-          if whitelistMode then grammarIsSelected else g: !grammarIsSelected g
-        ) config.plugins.treesitter.package.allGrammars;
+      grammarPackages = grammars;
+      # Override Nixvim's decorator only for the stock selection. Custom
+      # grammars may supply their own queries, and mkForce must still win.
+      packageDecorator = lib.mkIf (
+        cfg.enable
+        && cfg.nixGrammars
+        && config.performance.combinePlugins.enable
+        && cfg.package == pkgs.vimPlugins.nvim-treesitter
+        && cfg.grammarPackages == grammars
+      ) (lib.mkOverride 90 (import ./bundle-grammars.nix { inherit lib pkgs grammars; }));
       nixvimInjections = lib.mkForce false;
     };
   };
 
-  keymaps = lib.mkIf config.plugins.treesitter.enable [
+  keymaps = lib.mkIf cfg.enable [
     {
       mode = [
         "n"
