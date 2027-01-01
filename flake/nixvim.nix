@@ -2,6 +2,7 @@
   inputs,
   lib,
   self,
+  withSystem,
   ...
 }:
 let
@@ -19,15 +20,7 @@ let
       profile ? "standard",
     }:
     let
-      sharedNixpkgs = import inputs.nixpkgs {
-        inherit system;
-        overlays = lib.attrValues self.overlays;
-        config = {
-          allowAliases = false;
-          allowUnfree = true;
-        };
-      };
-      nixvimPkgs = if pkgs == null then sharedNixpkgs else pkgs;
+      nixvimPkgs = if pkgs == null then withSystem system (args: args.pkgs) else pkgs;
       nixvimSource = inputPatches.mkPatchedSource {
         pkgs = nixvimPkgs;
         inputName = "nixvim";
