@@ -198,6 +198,14 @@ local function run()
 	write(root .. "/sibling/src/deep/biome.jsonc", "{}")
 	eq(m.preferred_formatters(nested, "javascript").owner, "biome", "biome formatter precedence")
 	eq(m.preferred_diagnostics_owner(nested), "biome", "biome diagnostics precedence")
+	eq(m.describe(nested).detected, {
+		biome = root .. "/sibling/src/deep/biome.jsonc",
+		eslint = root .. "/sibling/src/deep/.eslintrc.json",
+		prettier = root .. "/sibling/src/deep/.prettierrc",
+	}, "inspection retains configs shadowed by Biome")
+	vim.fn.delete(root .. "/sibling/src/deep/biome.jsonc")
+	eq(m.preferred_diagnostics_owner(nested), "eslint", "removed Biome restores ESLint")
+	eq(m.preferred_formatters(nested, "javascript").formatters[1], "prettier", "removed Biome restores Prettier")
 	local malformed = buffer(root .. "/sibling/broken/index.js")
 	write(root .. "/sibling/broken/package.json", "{broken")
 	eq(m.detect(malformed).eslint, root .. "/sibling/package.json", "malformed JSON falls back to ancestor")
@@ -224,6 +232,7 @@ local function run()
 	eq(m.detect(subrepo), {}, "git directory isolates nested repo")
 	local empty = buffer(root .. "/empty/index.js")
 	eq(m.detect(empty), {}, "no configs")
+	eq(m.preferred_diagnostics_owner(empty), nil, "no diagnostics owner without configs")
 	eq(m.preferred_formatters(empty, "javascript").owner, "fallback", "JS fallback")
 	eq(m.preferred_formatters(empty, "css").owner, "stylelint", "CSS fallback")
 	local unnamed = buffer()

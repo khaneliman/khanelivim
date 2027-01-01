@@ -116,8 +116,9 @@ end
 
 local function find_file(dirs, names)
 	for _, dir in ipairs(dirs) do
+		local prefix = dir:sub(-1) == "/" and dir or dir .. "/"
 		for _, name in ipairs(names) do
-			local path = vim.fs.joinpath(dir, name)
+			local path = prefix .. name
 			local stat = vim.uv.fs_stat(path)
 			if stat and stat.type == "file" then
 				return path
@@ -142,13 +143,21 @@ local function find_config(dirs, tool)
 	end
 end
 
+local function detect(dirs, fallback)
+	local detected = { biome = find_config(dirs, "biome") }
+	-- Only tooling inspection needs every config. Biome wins both decisions.
+	if not fallback then
+		detected.eslint = find_config(dirs, "eslint")
+		detected.prettier = find_config(dirs, "prettier")
+	elseif not detected.biome then
+		detected[fallback] = find_config(dirs, fallback)
+	end
+	return detected
+end
+
 function M.detect(bufnr)
 	local dirs = buffer_project(bufnr)
-	return {
-		biome = find_config(dirs, "biome"),
-		eslint = find_config(dirs, "eslint"),
-		prettier = find_config(dirs, "prettier"),
-	}
+	return detect(dirs)
 end
 
 local function command(dirs, fallback)
@@ -162,11 +171,15 @@ local function command(dirs, fallback)
 	return fallback
 end
 
-function M.prettier(bufnr)
+local function prettier(git)
 	-- Even a local Prettierd resolves libraries and config above the input
 	-- file before it checks --no-config. The CLI respects an explicit config.
-	local _, git = buffer_project(bufnr)
 	return git and "prettier" or "prettierd"
+end
+
+function M.prettier(bufnr)
+	local _, git = buffer_project(bufnr)
+	return prettier(git)
 end
 
 function M.server_root(tool)
@@ -233,11 +246,7 @@ function M.formatter(fallback, empty_config)
 	end
 end
 
-local function preferred_formatters(bufnr, detected, filetype)
-	if not M.is_web_filetype(filetype) then
-		return nil
-	end
-
+local function preferred_formatters(git, detected, filetype)
 	if detected.biome then
 		return {
 			formatters = { "biome", stop_after_first = true },
@@ -248,7 +257,7 @@ local function preferred_formatters(bufnr, detected, filetype)
 
 	if detected.prettier then
 		return {
-			formatters = { M.prettier(bufnr), stop_after_first = true },
+			formatters = { prettier(git), stop_after_first = true },
 			owner = "prettier",
 			config = detected.prettier,
 		}
@@ -256,7 +265,7 @@ local function preferred_formatters(bufnr, detected, filetype)
 
 	if js_like[filetype] then
 		return {
-			formatters = { "biome", M.prettier(bufnr), stop_after_first = true },
+			formatters = { "biome", prettier(git), stop_after_first = true },
 			owner = "fallback",
 			config = nil,
 		}
@@ -264,7 +273,7 @@ local function preferred_formatters(bufnr, detected, filetype)
 
 	if html_like[filetype] then
 		return {
-			formatters = { M.prettier(bufnr) },
+			formatters = { prettier(git) },
 			owner = "fallback",
 		}
 	end
@@ -289,7 +298,11 @@ function M.is_web_or_json(filetype)
 end
 
 function M.preferred_formatters(bufnr, filetype)
-	return preferred_formatters(bufnr, M.detect(bufnr), filetype)
+	if not M.is_web_filetype(filetype) then
+		return nil
+	end
+	local dirs, git = buffer_project(bufnr)
+	return preferred_formatters(git, detect(dirs, "prettier"), filetype)
 end
 
 local function diagnostics_owner(detected)
@@ -305,19 +318,21 @@ local function diagnostics_owner(detected)
 end
 
 function M.preferred_diagnostics_owner(bufnr)
-	return diagnostics_owner(M.detect(bufnr))
+	local dirs = buffer_project(bufnr)
+	return diagnostics_owner(detect(dirs, "eslint"))
 end
 
 function M.describe(bufnr)
 	bufnr = bufnr == 0 and vim.api.nvim_get_current_buf() or bufnr
 	local filetype = vim.bo[bufnr].filetype
-	local detected = M.detect(bufnr)
+	local dirs, git = buffer_project(bufnr)
+	local detected = detect(dirs)
 
 	return {
 		diagnostics_owner = M.is_web_or_json(filetype) and diagnostics_owner(detected) or nil,
 		filetype = filetype,
 		detected = detected,
-		preferred = preferred_formatters(bufnr, detected, filetype),
+		preferred = M.is_web_filetype(filetype) and preferred_formatters(git, detected, filetype) or nil,
 	}
 end
 

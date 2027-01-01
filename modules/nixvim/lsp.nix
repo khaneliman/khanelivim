@@ -253,16 +253,12 @@ in
           local filetype = vim.bo[args.buf].filetype
 
           if web_tools.is_web_or_json(filetype) then
-            local diagnostics_owner = web_tools.preferred_diagnostics_owner(args.buf)
-
-            if client.name == "eslint" and diagnostics_owner == "biome" then
-              vim.lsp.buf_detach_client(args.buf, client.id)
-              return
-            end
-
-            if client.name == "biome" and diagnostics_owner == "eslint" then
-              vim.lsp.buf_detach_client(args.buf, client.id)
-              return
+            if client.name == "eslint" or client.name == "biome" then
+              local owner = web_tools.preferred_diagnostics_owner(args.buf)
+              if owner and owner ~= client.name then
+                vim.lsp.buf_detach_client(args.buf, client.id)
+                return
+              end
             end
 
             ${lib.optionalString config.plugins.conform-nvim.enable ''
