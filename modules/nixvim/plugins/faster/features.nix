@@ -100,7 +100,15 @@
 
     matchparen = {
       is_active.__raw = "function() return vim.fn.exists(':NoMatchParen') == 2 and vim.g.loaded_matchparen == 1 end";
-      enable.__raw = "function() require('nvim.matchparen').enable() end";
+      enable.__raw = ''
+        function()
+          if vim.fn.exists(":DoMatchParen") == 0 then
+            vim.g.loaded_matchparen = nil
+            vim.cmd.runtime("plugin/matchparen.lua")
+          end
+          vim.cmd.DoMatchParen()
+        end
+      '';
     };
 
     noice = lib.mkIf config.plugins.noice.enable {
