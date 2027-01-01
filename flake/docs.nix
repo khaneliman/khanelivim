@@ -8,17 +8,13 @@
       ...
     }:
     let
-      optionsEval = inputs.self.lib.mkNixvimConfig {
-        inherit pkgs system;
-        profile = "standard";
-      };
-      docsNvimPackage = optionsEval.config.build.package;
+      standard = config.nixvimConfigurations.khanelivim;
 
       repoRoot = toString ../.;
       declarationRef = inputs.self.rev or "main";
 
       khanelivimOptions = pkgs.nixosOptionsDoc {
-        options = lib.filterAttrs (name: _: name == "khanelivim") optionsEval.options;
+        options = lib.filterAttrs (name: _: name == "khanelivim") standard.options;
         warningsAreErrors = false;
         # Declarations are store paths on the machine that evaluated the docs,
         # which are dead links once the site is published. Link GitHub instead.
@@ -50,21 +46,18 @@
         debug = "Incident profile with full behavior, performance optimizations disabled, and debug logging enabled.";
       };
 
-      profiles = builtins.attrNames profileDescriptions;
-
-      mkProfileConfig =
+      profileConfigs = lib.genAttrs (builtins.attrNames profileDescriptions) (
         profile:
         if profile == "standard" then
-          optionsEval.config.khanelivim
+          standard
         else
-          (inputs.self.lib.mkNixvimConfig {
-            inherit pkgs system profile;
-          }).config.khanelivim;
+          inputs.self.lib.mkNixvimConfig { inherit pkgs system profile; }
+      );
 
-      profileMatrix = lib.genAttrs profiles (
-        profile:
+      profileMatrix = lib.mapAttrs (
+        profile: evaluated:
         let
-          cfg = mkProfileConfig profile;
+          cfg = evaluated.config.khanelivim;
         in
         {
           description = profileDescriptions.${profile};
@@ -111,7 +104,7 @@
           inherit (cfg.utilities) screenshots;
           inherit (cfg.utilities) sessions;
         }
-      );
+      ) profileConfigs;
 
       profileMatrixJson = pkgs.writeText "khanelivim-profile-matrix.json" (
         builtins.toJSON {
@@ -120,9 +113,8 @@
       );
 
       opener = if pkgs.stdenv.hostPlatform.isDarwin then "open" else "xdg-open";
-    in
-    {
-      packages.docs = pkgs.writeShellScriptBin "khanelivim-docs" ''
+
+      docs = pkgs.writeShellScriptBin "khanelivim-docs" ''
         path="${config.packages.docs-html}/index.html"
         if ! ${opener} "$path"; then
           echo "Failed to open docs with ${opener}. Docs are at:"
@@ -130,7 +122,7 @@
         fi
       '';
 
-      packages.docs-html = pkgs.stdenvNoCC.mkDerivation {
+      docs-html = pkgs.stdenvNoCC.mkDerivation {
         name = "docs-html";
         src = ../docs;
         nativeBuildInputs = [
@@ -150,7 +142,7 @@
           XDG_CACHE_HOME="$TMPDIR/keymaps-cache" \
           KEYMAPS_OUTPUT="$TMPDIR/keymaps.json" \
           KEYMAPS_SAMPLE_DIR="$TMPDIR/keymap-samples" \
-          ${docsNvimPackage}/bin/nvim --headless "+lua dofile('scripts/dump-keymaps.lua')" +qall
+          ${config.packages.default}/bin/nvim --headless "+lua dofile('scripts/dump-keymaps.lua')" +qall
           # Neovim keymap enumeration and JSON object order vary between runs.
           python3 - "$TMPDIR/keymaps.json" <<'PY'
           import json
@@ -183,6 +175,22 @@
         '';
 
         dontInstall = true;
+      };
+    in
+    {
+      packages = {
+        inherit docs docs-html;
+        # A single target lets CI share the evaluated profiles with the docs matrix.
+        ci = pkgs.linkFarm "khanelivim-ci" (
+          {
+            inherit (config.packages) docs docs-html;
+            standard = config.packages.default;
+          }
+          // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+            minimal = profileConfigs.minimal.config.build.package;
+            basic = profileConfigs.basic.config.build.package;
+          }
+        );
       };
 
       apps.docs = {
