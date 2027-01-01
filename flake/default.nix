@@ -37,7 +37,18 @@
     {
       _module.args.pkgs = import inputs.nixpkgs {
         inherit system;
-        overlays = lib.attrValues self.overlays;
+        overlays = lib.attrValues self.overlays ++ [
+          inputs.rustowl-flake.overlays.default
+          inputs.neotest-nix.overlays.default
+          # Share nixpkgs here without picking up different packages of the
+          # same name (notably neotest-nix) from a caller's package set.
+          (_: prev: {
+            khanelivimPlugins = {
+              inherit (prev) rustowl rustowl-nvim;
+              neotest-nix = if inputs.neotest-nix.packages ? ${system} then prev.vimPlugins.neotest-nix else null;
+            };
+          })
+        ];
         config = {
           allowAliases = false;
           allowUnfree = true;

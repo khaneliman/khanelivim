@@ -2,11 +2,13 @@
   config,
   inputs,
   lib,
+  pkgs,
   system,
   ...
 }:
 let
   cfg = config.plugins.rustowl;
+  packages = pkgs.khanelivimPlugins or inputs.rustowl-flake.packages.${system};
   luaConfig = ''
     require('rustowl').setup(${lib.nixvim.toLuaObject cfg.settings})
   '';
@@ -19,11 +21,11 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = inputs.rustowl-flake.packages.${system}.rustowl-nvim.overrideAttrs (old: {
+      default = packages.rustowl-nvim.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [ ./filter-lsp-attach.patch ];
       });
       defaultText = lib.literalExpression ''
-        inputs.rustowl-flake.packages.''${system}.rustowl-nvim.overrideAttrs (old: {
+        (pkgs.khanelivimPlugins or inputs.rustowl-flake.packages.''${system}).rustowl-nvim.overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [ ./filter-lsp-attach.patch ];
         })
       '';
@@ -32,8 +34,8 @@ in
 
     serverPackage = lib.mkOption {
       type = lib.types.package;
-      default = inputs.rustowl-flake.packages.${system}.rustowl;
-      defaultText = lib.literalExpression "inputs.rustowl-flake.packages.\${system}.rustowl";
+      default = packages.rustowl;
+      defaultText = lib.literalExpression "(pkgs.khanelivimPlugins or inputs.rustowl-flake.packages.\${system}).rustowl";
       description = "The RustOwl server package to expose in Neovim's PATH.";
     };
 

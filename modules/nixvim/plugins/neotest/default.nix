@@ -59,9 +59,8 @@ let
       ) adapterPackNames}
     end
   '';
-  neotestNixPackageUnmodified = lib.attrByPath [ system "neotest-nix" ] null (
-    inputs.neotest-nix.packages or { }
-  );
+  neotestNixPackageUnmodified =
+    pkgs.khanelivimPlugins.neotest-nix or inputs.neotest-nix.packages.${system}.neotest-nix or null;
   neotestNixPackage =
     if
       neotestNixPackageUnmodified == null
