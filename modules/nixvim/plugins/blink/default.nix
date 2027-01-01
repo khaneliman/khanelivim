@@ -15,6 +15,16 @@
     # See: https://cmp.saghen.dev/
     enable = config.khanelivim.completion.tool == "blink";
 
+    # Blink resolves the missing Git root but still launches both Git commands.
+    packageDecorator =
+      pkg:
+      pkg.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace lua/blink/cmp/fuzzy/download/git.lua \
+            --replace-fail 'if not repo_dir then resolve() end' 'if not repo_dir then return resolve() end'
+        '';
+      });
+
     lazyLoad.settings = {
       event = [
         "InsertEnter"

@@ -17,6 +17,7 @@ local function check_blink()
 		"git",
 		[[
 case "$*" in
+  "--git-dir .git --work-tree "*) echo "$*" >> "$TEST_CALLS.probes"; exit 1 ;;
   "rev-parse --show-toplevel") pwd ;;
   "rev-parse --is-inside-work-tree") echo true ;;
   "remote get-url "*) echo "https://$TEST_HOST/fixture/project.git" ;;
@@ -56,6 +57,7 @@ esac]]
 			assert(request:find("^" .. cli .. " api "), request)
 		end
 	end
+	assert(vim.fn.filereadable(calls .. ".probes") == 0, "Blink queried its packaged sources with Git")
 end
 
 local function run()
