@@ -4,12 +4,34 @@ local root = (vim.env.XDG_CACHE_HOME or (vim.fn.getcwd() .. "/.planning"))
 	.. "/khanelivim-tests/developer-"
 	.. vim.uv.hrtime()
 
-local function check_catch2()
-	require("lz.n").trigger_load("neotest")
+local function get_adapter(name)
 	local adapter = vim.iter(require("neotest.config").adapters):find(function(candidate)
-		return candidate.name == "neotest-catch2"
+		return candidate.name == name
 	end)
-	assert(adapter, "missing Catch2 adapter")
+	return assert(adapter, "missing " .. name)
+end
+
+local function check_discovery()
+	vim.fn.mkdir(root, "p")
+	vim.fn.writefile({ '{"devDependencies":{"jest":"1","vitest":"1"}}' }, root .. "/package.json")
+	local files = require("neotest.lib").files
+	local read = files.read
+	for _, name in ipairs({ "neotest-jest", "neotest-vitest" }) do
+		local adapter = get_adapter(name)
+		local read_manifest = false
+		files.read = function(path)
+			read_manifest = true
+			return table.concat(vim.fn.readfile(path), "\n")
+		end
+		assert(not adapter.is_test_file(root .. "/README.md"), name)
+		assert(not read_manifest, name .. " read package.json for Markdown")
+		assert(adapter.is_test_file(root .. "/widget.test.ts"), name)
+	end
+	files.read = read
+end
+
+local function check_catch2()
+	local adapter = get_adapter("neotest-catch2")
 	local project = root .. "/tests/app"
 	vim.fn.mkdir(project .. "/test/unit", "p")
 	vim.fn.writefile({ "add_subdirectory(test/unit)" }, project .. "/CMakeLists.txt")
@@ -115,6 +137,8 @@ local function check_iron()
 end
 
 local ok, err = xpcall(function()
+	require("lz.n").trigger_load("neotest")
+	check_discovery()
 	check_catch2()
 	check_iron()
 end, debug.traceback)

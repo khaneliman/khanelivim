@@ -194,18 +194,14 @@ let
         end
 
         local function matches(path)
-          local _, ft = pcall(vim.filetype.match, { filename = path })
-          if ft and filetypes[ft] then
-            return true
-          end
-
           for _, pattern in ipairs(spec.patterns) do
             if path:match(pattern) then
               return true
             end
           end
 
-          return false
+          local ok, ft = pcall(vim.filetype.match, { filename = path })
+          return ok and filetypes[ft] == true
         end
 
         local function root(path)
@@ -247,7 +243,7 @@ let
             return nil
           end
 
-          if vim.fn.isdirectory(path) == 0 and matches(path) then
+          if vim.fn.isdirectory(path) == 0 then
             return vim.fs.dirname(path)
           end
 
@@ -273,17 +269,19 @@ let
           return false
         end
 
+        -- One fixed marker is cheaper to rule out than a filetype lookup.
+        local root_first = #spec.root_patterns == 1 and #spec.root_file_patterns == 0
         adapter.name = spec.name
         adapter.is_test_file = function(path)
-          local project_root = root(path)
-          if not project_root or not matches_package_json(project_root) then
+          if not root_first and not matches(path) then
             return false
           end
 
-          if not matches(path) then
+          local project_root = root(path)
+          if not project_root or (root_first and not matches(path)) then
             return false
           end
-          return adapter_is_test_file(path)
+          return matches_package_json(project_root) and adapter_is_test_file(path)
         end
 
         return adapter
