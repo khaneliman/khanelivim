@@ -11,7 +11,11 @@
       # See: https://github.com/stevearc/conform.nvim
       enable = lib.mkDefault true;
 
-      autoInstall.enable = lib.mkDefault true;
+      autoInstall = {
+        enable = lib.mkDefault true;
+        # Nixvim still marks cmake-format broken after nixpkgs fixed its wheel metadata.
+        overrides.cmake_format = lib.mkDefault pkgs.cmake-format;
+      };
 
       lazyLoad.settings = {
         cmd = [
